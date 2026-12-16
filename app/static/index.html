@@ -1,0 +1,4368 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>RAG AI — Your thinking partner</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #172033;
+      background: #f5f7fb;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --ink: #172033;
+      --muted: #788196;
+      --line: #e8ebf2;
+      --accent: #5b62e8;
+      --accent-dark: #464dcc;
+      --surface: #fff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 12% 7%, rgba(226, 229, 255, .6), transparent 35%),
+        radial-gradient(ellipse at 88% 95%, rgba(220, 239, 249, .55), transparent 32%),
+        #f5f7fb;
+    }
+
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible {
+      outline: 3px solid rgba(91, 98, 232, .24);
+      outline-offset: 2px;
+    }
+
+    .shell {
+      width: min(1120px, calc(100% - 40px));
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 750;
+      letter-spacing: -.025em;
+    }
+
+    .brand-mark {
+      width: 35px;
+      height: 35px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      border-radius: 12px;
+      background: linear-gradient(145deg, #777cf4, #5056d9);
+      box-shadow: 0 6px 14px rgba(80, 86, 217, .2);
+    }
+
+    .brand-mark svg { width: 19px; height: 19px; }
+
+    .auth-view {
+      flex: 1;
+      display: grid;
+      place-items: center;
+      padding: 48px 0;
+    }
+
+    .auth-layout {
+      width: min(900px, 100%);
+      display: grid;
+      grid-template-columns: 1fr 390px;
+      align-items: center;
+      gap: clamp(32px, 7vw, 88px);
+    }
+
+    .intro { padding: 12px 0; }
+    .eyebrow {
+      margin: 0 0 17px;
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    .intro h1 {
+      max-width: 470px;
+      margin: 0;
+      font-size: clamp(38px, 5vw, 58px);
+      line-height: 1.08;
+      letter-spacing: -.055em;
+    }
+
+    .intro h1 span {
+      color: var(--accent);
+      background: linear-gradient(100deg, #686eea, #8b68d4);
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .intro-copy {
+      max-width: 410px;
+      margin: 20px 0 0;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.8;
+    }
+
+    .feature-note {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin-top: 37px;
+      color: #535d71;
+      font-size: 13px;
+    }
+
+    .feature-icon {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+      border: 1px solid #e5e6fb;
+      border-radius: 11px;
+      background: #f0f0ff;
+    }
+
+    .feature-icon svg { width: 16px; height: 16px; }
+
+    .auth-card {
+      padding: 31px;
+      border: 1px solid rgba(226, 230, 239, .9);
+      border-radius: 20px;
+      background: rgba(255, 255, 255, .9);
+      box-shadow: 0 22px 65px rgba(38, 48, 77, .09);
+    }
+
+    .auth-card h2 {
+      margin: 0;
+      font-size: 22px;
+      letter-spacing: -.035em;
+    }
+
+    .auth-subtitle {
+      margin: 8px 0 23px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      margin-bottom: 23px;
+      padding: 4px;
+      border-radius: 11px;
+      background: #f3f4f8;
+    }
+
+    .tab {
+      min-height: 44px;
+      color: #778096;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .tab[aria-selected="true"] {
+      color: var(--ink);
+      background: #fff;
+      box-shadow: 0 1px 4px rgba(21, 29, 48, .1);
+    }
+
+    .field { display: block; margin-bottom: 16px; }
+    .field span {
+      display: block;
+      margin-bottom: 7px;
+      color: #424b5e;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .field input, .composer textarea {
+      width: 100%;
+      color: var(--ink);
+      border: 1px solid #e3e7ef;
+      background: #fff;
+      transition: border-color .15s, box-shadow .15s;
+    }
+
+    .field input {
+      height: 44px;
+      padding: 0 12px;
+      border-radius: 9px;
+      font-size: 16px;
+    }
+
+    .field input::placeholder, .composer textarea::placeholder { color: #a0a7b6; }
+    .field input:focus, .composer textarea:focus {
+      border-color: #9a9df0;
+      outline: 0;
+      box-shadow: 0 0 0 3px rgba(91, 98, 232, .1);
+    }
+
+    .primary-button {
+      width: 100%;
+      min-height: 45px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      margin-top: 4px;
+      color: #fff;
+      border: 0;
+      border-radius: 10px;
+      background: var(--accent);
+      box-shadow: 0 5px 12px rgba(91, 98, 232, .2);
+      font-size: 13px;
+      font-weight: 700;
+      transition: background .15s, transform .15s;
+    }
+
+    .primary-button:hover:not(:disabled) { background: var(--accent-dark); transform: translateY(-1px); }
+    .primary-button:disabled { cursor: wait; opacity: .7; }
+
+    .notice {
+      display: none;
+      margin: 0 0 15px;
+      padding: 10px 12px;
+      border: 1px solid #f3d9d4;
+      border-radius: 9px;
+      color: #a34032;
+      background: #fff7f5;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .notice.success {
+      color: #28714e;
+      border-color: #cfe9da;
+      background: #f3fbf6;
+    }
+
+    .notice.visible { display: block; }
+    .auth-footer {
+      margin: 20px 0 0;
+      color: #969dad;
+      text-align: center;
+      font-size: 11px;
+    }
+
+    .chat-view {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: 25px 0;
+    }
+
+    .topbar {
+      min-height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px 19px;
+      border-bottom: 1px solid rgba(224, 228, 237, .9);
+    }
+
+    .topbar-actions { display: flex; align-items: center; gap: 12px; }
+    .account {
+      max-width: 190px;
+      overflow: hidden;
+      color: #667086;
+      font-size: 12px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .avatar {
+      width: 31px;
+      height: 31px;
+      display: grid;
+      place-items: center;
+      color: #5359d5;
+      border-radius: 50%;
+      background: #ebecff;
+      font-size: 12px;
+      font-weight: 750;
+    }
+
+    .logout-button {
+      min-height: 44px;
+      padding: 0 12px;
+      color: #647087;
+      border: 1px solid #e3e7ef;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .8);
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .logout-button:hover { color: #30394c; border-color: #cfd5e1; background: #fff; }
+    .chat-layout {
+      width: min(1060px, 100%);
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      align-self: center;
+      gap: 24px;
+      padding: 24px 0 16px;
+    }
+
+    .chat-sidebar {
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 17px;
+      padding: 8px 15px 8px 0;
+      border-right: 1px solid rgba(224, 228, 237, .9);
+    }
+
+    .new-chat-button {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      color: #fff;
+      border: 0;
+      border-radius: 10px;
+      background: var(--accent);
+      box-shadow: 0 5px 12px rgba(91, 98, 232, .18);
+      font-size: 12px;
+      font-weight: 700;
+      transition: background .15s, transform .15s;
+    }
+
+    .new-chat-button:hover:not(:disabled) { background: var(--accent-dark); transform: translateY(-1px); }
+    .new-chat-button:disabled { cursor: wait; opacity: .65; }
+    .new-chat-button svg { width: 16px; height: 16px; }
+    .sidebar-title {
+      margin: 4px 0 -7px;
+      color: #9299a9;
+      font-size: 10px;
+      font-weight: 750;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .conversation-list {
+      min-height: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      overflow-y: auto;
+      scrollbar-color: #d7dce7 transparent;
+      scrollbar-width: thin;
+    }
+
+    .conversation-item {
+      width: 100%;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 10px 11px;
+      min-height: 44px;
+      color: #687287;
+      text-align: left;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      background: transparent;
+      transition: color .15s, background .15s, border-color .15s;
+    }
+
+    .conversation-item:hover { color: #384258; background: rgba(255, 255, 255, .7); }
+    .conversation-item[aria-current="page"] {
+      color: #4148c5;
+      border-color: #e4e5fb;
+      background: #f0f0ff;
+    }
+
+    .conversation-item-title {
+      overflow: hidden;
+      font-size: 12px;
+      font-weight: 650;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .conversation-item-date { color: #a0a6b3; font-size: 10px; }
+    .sidebar-empty { padding: 4px 2px; color: #a0a6b3; font-size: 11px; }
+
+    .conversation-entry {
+      min-width: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 44px;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .conversation-delete {
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      color: #9299a9;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      background: transparent;
+    }
+
+    .conversation-delete:hover:not(:disabled) {
+      color: #b13d45;
+      border-color: #f0d7d9;
+      background: #fff5f5;
+    }
+
+    .conversation-delete:disabled { cursor: wait; opacity: .5; }
+    .conversation-delete svg { width: 17px; height: 17px; }
+
+    .chat-content {
+      width: 100%;
+      min-width: 0;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 8px 0 0;
+    }
+
+    .chat-heading { margin: 0 0 23px; }
+    .chat-heading h1 {
+      margin: 0;
+      font-size: 22px;
+      letter-spacing: -.04em;
+    }
+    .chat-heading p { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
+
+    .messages {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 17px;
+      min-height: 200px;
+      padding: 4px 2px 20px;
+      overflow-y: auto;
+      scroll-behavior: smooth;
+      scrollbar-color: #d7dce7 transparent;
+      scrollbar-width: thin;
+    }
+
+    .empty-state {
+      flex: 1;
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      min-height: 260px;
+      text-align: center;
+    }
+
+    .empty-orb {
+      width: 54px;
+      height: 54px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 14px;
+      color: #666ce0;
+      border: 1px solid #e0e1fc;
+      border-radius: 18px;
+      background: linear-gradient(145deg, #f8f8ff, #ececff);
+    }
+
+    .empty-orb svg { width: 24px; height: 24px; }
+    .empty-state strong { color: #313b50; font-size: 14px; }
+    .empty-state span { margin-top: 7px; color: #939bad; font-size: 12px; }
+
+    .message {
+      max-width: min(78%, 610px);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      animation: arrive .2s ease-out;
+    }
+
+    .message.user { align-self: flex-end; align-items: flex-end; }
+    .message.assistant { align-self: flex-start; align-items: flex-start; }
+    .message-label { color: #8a93a5; font-size: 10px; font-weight: 700; }
+
+    .bubble {
+      padding: 12px 15px;
+      border: 1px solid #e8ebf1;
+      border-radius: 15px 15px 15px 4px;
+      color: #394357;
+      background: #fff;
+      box-shadow: 0 3px 10px rgba(30, 42, 69, .035);
+      font-size: 13px;
+      line-height: 1.65;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+    }
+
+    .message.user .bubble {
+      color: #fff;
+      border-color: #6269e4;
+      border-radius: 15px 15px 4px 15px;
+      background: linear-gradient(140deg, #696fea, #555bd9);
+      box-shadow: 0 5px 13px rgba(86, 93, 220, .16);
+    }
+
+    .message-time { color: #9ba2b0; font-size: 10px; }
+    .source-references {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      color: #747d91;
+      font-size: 10px;
+    }
+
+    .source-reference {
+      padding: 3px 7px;
+      border: 1px solid #e2e5ed;
+      border-radius: 999px;
+      background: #f8f9fc;
+    }
+    .chat-error {
+      display: none;
+      margin: 0 0 11px;
+      padding: 10px 12px;
+      color: #a34032;
+      border: 1px solid #f1d8d3;
+      border-radius: 9px;
+      background: #fff8f6;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .chat-error.visible { display: block; }
+
+    .typing {
+      display: none;
+      align-self: flex-start;
+      align-items: center;
+      gap: 5px;
+      padding: 11px 14px;
+      border: 1px solid #e8ebf1;
+      border-radius: 13px 13px 13px 4px;
+      background: #fff;
+    }
+    .typing.visible { display: flex; }
+    .typing i {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #9398de;
+      animation: bounce 1s infinite ease-in-out;
+    }
+    .typing i:nth-child(2) { animation-delay: .13s; }
+    .typing i:nth-child(3) { animation-delay: .26s; }
+
+    .composer {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      padding: 10px;
+      border: 1px solid #e2e6ef;
+      border-radius: 15px;
+      background: rgba(255, 255, 255, .94);
+      box-shadow: 0 9px 28px rgba(37, 48, 76, .07);
+    }
+
+    .composer textarea {
+      min-height: 44px;
+      max-height: 150px;
+      flex: 1;
+      resize: none;
+      padding: 11px 8px 9px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      font-size: 16px;
+      line-height: 1.5;
+    }
+
+    .composer textarea:focus { box-shadow: none; }
+    .send-button {
+      width: 44px;
+      height: 44px;
+      display: grid;
+      flex: 0 0 auto;
+      place-items: center;
+      color: #fff;
+      border: 0;
+      border-radius: 11px;
+      background: var(--accent);
+      box-shadow: 0 4px 10px rgba(91, 98, 232, .2);
+      transition: background .15s, opacity .15s;
+    }
+    .send-button:hover:not(:disabled) { background: var(--accent-dark); }
+    .send-button:disabled { cursor: wait; opacity: .55; }
+    .send-button svg { width: 17px; height: 17px; }
+    .composer-hint { margin: 9px 0 0; color: #a1a8b5; text-align: center; font-size: 10px; }
+    .loading-history { align-self: center; margin: auto; color: #8a92a4; font-size: 12px; }
+    .hidden { display: none !important; }
+
+    .management-view {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: 25px 0;
+    }
+
+    .management-layout {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      gap: 24px;
+      padding-top: 24px;
+    }
+
+    .management-nav,
+    .management-panel,
+    .chatbot-card,
+    .management-form {
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, .92);
+      box-shadow: 0 10px 30px rgba(37, 48, 76, .05);
+    }
+
+    .management-nav {
+      align-self: start;
+      padding: 16px;
+      border-radius: 14px;
+    }
+
+    .management-nav label {
+      display: block;
+      margin-bottom: 7px;
+      color: #687287;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .management-nav select,
+    .management-form input,
+    .management-form textarea,
+    .management-form select {
+      width: 100%;
+      border: 1px solid #dfe4ed;
+      border-radius: 9px;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    .management-nav select {
+      min-height: 42px;
+      padding: 0 10px;
+      margin-bottom: 16px;
+    }
+
+    .management-nav button {
+      width: 100%;
+      min-height: 40px;
+      margin-top: 6px;
+      padding: 0 10px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: #59647a;
+      text-align: left;
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .management-nav button:hover,
+    .management-nav button.active {
+      color: var(--accent-dark);
+      background: #f0f0ff;
+    }
+
+    .management-panel {
+      min-width: 0;
+      padding: 24px;
+      border-radius: 16px;
+    }
+
+    .panel-heading {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .panel-heading h1 {
+      margin: 0;
+      font-size: 24px;
+      letter-spacing: -.035em;
+    }
+
+    .panel-heading p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .compact-button,
+    .secondary-button,
+    .danger-button {
+      min-height: 40px;
+      padding: 0 14px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .compact-button {
+      color: #fff;
+      border: 0;
+      background: var(--accent);
+    }
+
+    .secondary-button {
+      color: #4d576c;
+      border: 1px solid #dfe4ed;
+      background: #fff;
+    }
+
+    .danger-button {
+      color: #a43d45;
+      border: 1px solid #f0d7da;
+      background: #fff8f8;
+    }
+
+    .management-notice {
+      display: none;
+      margin-bottom: 16px;
+      padding: 10px 12px;
+      border: 1px solid #f1d8d3;
+      border-radius: 9px;
+      color: #a34032;
+      background: #fff8f6;
+      font-size: 12px;
+    }
+
+    .management-notice.visible { display: block; }
+    .management-notice.success {
+      color: #28714e;
+      border-color: #cfe9da;
+      background: #f3fbf6;
+    }
+
+    .chatbot-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 14px;
+    }
+
+    .dashboard-history {
+      margin-top: 24px;
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, .92);
+      box-shadow: 0 10px 30px rgba(37, 48, 76, .04);
+    }
+
+    .dashboard-history-heading {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .dashboard-history-heading h2 {
+      margin: 0;
+      font-size: 15px;
+    }
+
+    .dashboard-history-heading p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .dashboard-history-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 9px;
+    }
+
+    .dashboard-history-item {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 12px;
+      color: var(--ink);
+      text-align: left;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+    }
+
+    .dashboard-history-item:hover {
+      border-color: #cfd1f5;
+      background: #fbfbff;
+    }
+
+    .dashboard-history-item strong {
+      overflow: hidden;
+      font-size: 12px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .dashboard-history-item span,
+    .dashboard-history-empty {
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    .recent-conversation-messages {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: min(68vh, 720px);
+      min-height: 220px;
+      overflow-y: auto;
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+    }
+
+    .chatbot-card {
+      padding: 17px;
+      border-radius: 13px;
+    }
+
+    .chatbot-card h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .chatbot-card p {
+      min-height: 36px;
+      margin: 8px 0 12px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 8px;
+      border-radius: 999px;
+      color: #2d7050;
+      background: #eaf8f0;
+      font-size: 10px;
+      font-weight: 750;
+    }
+
+    .status-pill.inactive {
+      color: #6f7582;
+      background: #eef0f4;
+    }
+
+    .card-actions,
+    .form-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .management-form {
+      max-width: 760px;
+      padding: 20px;
+      border-radius: 14px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .management-form label {
+      display: block;
+      color: #424b5e;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .management-form label.full { grid-column: 1 / -1; }
+    .management-form input,
+    .management-form select { min-height: 42px; padding: 0 11px; }
+    .management-form textarea {
+      min-height: 92px;
+      padding: 10px 11px;
+      resize: vertical;
+    }
+
+    .management-form label > span {
+      display: block;
+      margin-bottom: 7px;
+    }
+
+    .test-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      min-height: 520px;
+    }
+
+    .test-layout .messages {
+      min-height: 360px;
+      max-height: 520px;
+    }
+
+    .builder-layout {
+      display: grid;
+      grid-template-columns: minmax(0, .95fr) minmax(320px, 1.05fr);
+      align-items: start;
+      gap: 16px;
+    }
+
+    .builder-column {
+      display: grid;
+      align-content: start;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .builder-card,
+    .builder-chat {
+      min-width: 0;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: #fff;
+      box-shadow: 0 8px 24px rgba(37, 48, 76, .04);
+    }
+
+    .builder-card-heading,
+    .builder-chat-heading {
+      margin-bottom: 13px;
+    }
+
+    .builder-card-heading h2,
+    .builder-chat-heading h2 {
+      margin: 0;
+      font-size: 14px;
+    }
+
+    .builder-card-heading p,
+    .builder-chat-heading p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    .builder-card .management-form {
+      max-width: none;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .builder-card .form-grid { grid-template-columns: 1fr; }
+    .builder-card .management-form label.full { grid-column: auto; }
+    .builder-card .knowledge-add-grid { grid-template-columns: 1fr; }
+    .builder-card .knowledge-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+    .builder-chat {
+      position: sticky;
+      top: 16px;
+    }
+
+    .builder-chat .test-layout {
+      min-height: min(620px, calc(100dvh - 230px));
+    }
+
+    .builder-chat .test-layout .messages {
+      min-height: 300px;
+      max-height: min(55vh, 500px);
+    }
+
+    .public-preview {
+      grid-column: 1 / -1;
+    }
+
+    .public-preview a {
+      display: inline-block;
+      margin: 0 0 12px;
+      color: var(--accent-dark);
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .public-preview iframe {
+      width: 100%;
+      height: 480px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: #f8f9fc;
+    }
+
+    .knowledge-layout {
+      display: grid;
+      gap: 16px;
+    }
+
+    .knowledge-add-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .knowledge-form {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+    }
+
+    .knowledge-form h2 {
+      margin: 0 0 12px;
+      font-size: 14px;
+    }
+
+    .knowledge-form label {
+      display: block;
+      margin-bottom: 10px;
+      color: #424b5e;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .knowledge-form input,
+    .knowledge-form textarea,
+    .knowledge-form select {
+      width: 100%;
+      margin-top: 6px;
+      padding: 9px 10px;
+      border: 1px solid #dfe4ed;
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    .knowledge-form textarea {
+      min-height: 88px;
+      resize: vertical;
+    }
+
+    .knowledge-form button {
+      width: 100%;
+    }
+
+    .knowledge-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .knowledge-summary {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .knowledge-summary-card {
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: #fff;
+    }
+
+    .knowledge-summary-card strong {
+      display: block;
+      font-size: 19px;
+    }
+
+    .knowledge-summary-card span {
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .publishing-layout {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .publishing-card {
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: #fff;
+    }
+
+    .publishing-card h2 {
+      margin: 0 0 10px;
+      font-size: 15px;
+    }
+
+    .publishing-card p {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .publish-status {
+      display: inline-flex;
+      padding: 5px 9px;
+      border-radius: 999px;
+      color: #2d7050;
+      background: #eaf8f0;
+      font-size: 10px;
+      font-weight: 750;
+    }
+
+    .publish-status.unpublished {
+      color: #6f7582;
+      background: #eef0f4;
+    }
+
+    .code-block {
+      overflow-x: auto;
+      padding: 12px;
+      border-radius: 9px;
+      color: #e8ebff;
+      background: #20263b;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 11px;
+      line-height: 1.55;
+      white-space: pre;
+    }
+
+    .domain-list {
+      display: grid;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .domain-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-size: 12px;
+    }
+
+    .publishing-conversations {
+      grid-column: 1 / -1;
+    }
+
+    .publishing-conversation-layout {
+      display: grid;
+      grid-template-columns: minmax(180px, .35fr) minmax(0, 1fr);
+      gap: 12px;
+      min-height: 220px;
+    }
+
+    .publishing-conversation-list,
+    .publishing-conversation-messages {
+      display: grid;
+      align-content: start;
+      gap: 7px;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+
+    .publishing-conversation-item {
+      padding: 9px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      text-align: left;
+      font-size: 11px;
+    }
+
+    .publishing-conversation-item.active {
+      color: var(--accent-dark);
+      background: #f0f0ff;
+    }
+
+    .publishing-conversation-message {
+      padding: 9px 11px;
+      border-radius: 9px;
+      background: #f5f7fb;
+      font-size: 12px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .knowledge-empty,
+    .knowledge-loading {
+      padding: 18px;
+      color: var(--muted);
+      text-align: center;
+      border: 1px dashed #dfe4ed;
+      border-radius: 12px;
+      font-size: 12px;
+    }
+
+    .knowledge-source {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 14px;
+      padding: 15px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+    }
+
+    .knowledge-source h2 {
+      margin: 0;
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+
+    .knowledge-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px 14px;
+      margin-top: 7px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .knowledge-error {
+      margin: 8px 0 0;
+      color: #a34032;
+      font-size: 11px;
+      line-height: 1.45;
+    }
+
+    .knowledge-actions {
+      display: flex;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 7px;
+    }
+
+    @keyframes arrive { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes bounce { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-4px); opacity: 1; } }
+
+    @media (max-width: 760px) {
+      .shell { width: min(100% - 32px, 560px); }
+      .builder-layout { grid-template-columns: 1fr; }
+      .builder-chat { position: static; }
+      .auth-layout { grid-template-columns: 1fr; gap: 26px; }
+      .intro { padding: 0; }
+      .intro h1 { max-width: 500px; font-size: clamp(36px, 9vw, 49px); }
+      .intro-copy { margin-top: 13px; font-size: 14px; }
+      .feature-note { display: none; }
+      .auth-view { align-items: start; padding: 34px 0; }
+      .auth-card { padding: 25px; }
+      .chat-view { padding: 17px 0 12px; }
+      .chat-layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+        padding: 16px 0 4px;
+      }
+      .chat-sidebar {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        gap: 9px;
+        padding: 0;
+        border: 0;
+      }
+      .new-chat-button { min-height: 44px; padding: 0 11px; white-space: nowrap; }
+      .sidebar-title { display: none; }
+      .conversation-list {
+        min-width: 0;
+        flex: initial;
+        flex-direction: row;
+        gap: 6px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding-bottom: 2px;
+      }
+      .conversation-item {
+        width: 146px;
+        min-width: 0;
+        max-width: none;
+        flex: 0 0 auto;
+        padding: 8px 10px;
+        border-color: #e8ebf2;
+        background: rgba(255, 255, 255, .7);
+      }
+      .conversation-entry {
+        width: 194px;
+        flex: 0 0 auto;
+        grid-template-columns: minmax(0, 1fr) 44px;
+      }
+      .conversation-item-date { display: none; }
+      .sidebar-empty { display: none; }
+      .chat-content { padding-top: 3px; }
+      .chat-heading { margin-bottom: 13px; }
+      .messages { min-height: 180px; }
+      .message { max-width: 88%; }
+    }
+
+    @media (max-width: 420px) {
+      .shell { width: calc(100% - 24px); }
+      .auth-card { padding: 22px 19px; }
+      .account { max-width: 120px; }
+      .topbar-actions { gap: 8px; }
+      .logout-button { padding: 0 9px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+
+    @media (max-width: 639px) {
+      .shell { width: calc(100% - 24px); }
+      .auth-view { padding: 24px 0; }
+      .auth-layout { grid-template-columns: 1fr; gap: 20px; }
+      .intro { padding: 0; }
+      .intro h1 { font-size: clamp(34px, 9vw, 46px); }
+      .feature-note { display: none; }
+      .auth-card { padding: 22px 19px; }
+      .chat-view { height: 100vh; height: 100dvh; min-height: 0; padding: 12px 0 8px; }
+      .chat-layout { padding: 10px 0 4px; }
+      .chat-content { padding-top: 2px; }
+      .chat-heading { margin-bottom: 10px; }
+      .messages { min-height: 0; }
+      .message { max-width: 92%; }
+      .account { max-width: 120px; }
+      .topbar-actions { gap: 8px; }
+      .logout-button { padding: 0 9px; }
+      .management-view { padding: 12px 0 8px; }
+      .management-layout { grid-template-columns: 1fr; gap: 12px; padding-top: 12px; }
+      .management-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+      .management-nav label,
+      .management-nav select { grid-column: 1 / -1; }
+      .management-nav button { margin: 0; text-align: center; }
+      .management-panel { padding: 17px; }
+      .panel-heading { align-items: stretch; flex-direction: column; }
+      .form-grid { grid-template-columns: 1fr; }
+      .management-form label.full { grid-column: auto; }
+      .knowledge-add-grid { grid-template-columns: 1fr; }
+      .knowledge-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .publishing-layout { grid-template-columns: 1fr; }
+      .publishing-conversations { grid-column: auto; }
+      .publishing-conversation-layout { grid-template-columns: 1fr; }
+      .builder-layout { grid-template-columns: 1fr; }
+      .builder-chat { position: static; }
+      .builder-chat .test-layout { min-height: 460px; }
+      .builder-chat .test-layout .messages { min-height: 280px; max-height: 52vh; }
+      .public-preview iframe { height: 420px; }
+      .knowledge-source { grid-template-columns: 1fr; }
+      .knowledge-actions { justify-content: flex-start; }
+    }
+
+    @media (min-width: 640px) and (max-width: 1024px) {
+      .shell { width: min(100% - 48px, 820px); }
+      .chat-view { height: 100vh; height: 100dvh; min-height: 0; }
+      .chat-layout { width: min(100%, 820px); }
+      .auth-layout { grid-template-columns: minmax(0, 1fr) 360px; gap: 32px; }
+    }
+
+    @media (min-width: 1025px) {
+      .chat-view { height: 100vh; height: 100dvh; min-height: 0; }
+    }
+
+    :root {
+      --ink: #1d2b27;
+      --muted: #64736c;
+      --line: #e2e8e2;
+      --accent: #167c70;
+      --accent-dark: #105e56;
+      --surface: #fff;
+    }
+
+    body {
+      background:
+        radial-gradient(ellipse at 9% 0%, rgba(234, 239, 223, .7), transparent 34%),
+        #f6f6f1;
+    }
+
+    button:focus-visible, input:focus-visible, textarea:focus-visible {
+      outline-color: rgba(22, 124, 112, .3);
+    }
+
+    .brand-mark {
+      background: linear-gradient(145deg, #218d7f, #12695f);
+      box-shadow: 0 6px 14px rgba(22, 124, 112, .19);
+    }
+
+    .brand-copy { display: flex; flex-direction: column; gap: 1px; }
+    .brand-copy strong { font-size: 15px; line-height: 1.15; }
+    .brand-copy small { color: #78877f; font-size: 10px; font-weight: 650; letter-spacing: .04em; }
+
+    .intro h1 span {
+      color: var(--accent);
+      background: none;
+      -webkit-text-fill-color: currentColor;
+    }
+
+    .feature-icon {
+      color: var(--accent);
+      border-color: #d7e9e2;
+      background: #edf6f1;
+    }
+
+    .primary-button,
+    .new-chat-button,
+    .send-button,
+    .compact-button {
+      box-shadow: 0 5px 12px rgba(22, 124, 112, .16);
+    }
+
+    .avatar {
+      color: #12695f;
+      background: #e5f2ec;
+    }
+
+    .empty-orb {
+      color: #167c70;
+      border-color: #d6e8df;
+      background: linear-gradient(145deg, #f8fbf8, #e6f2ec);
+    }
+
+    .message.user .bubble {
+      border-color: #167c70;
+      background: linear-gradient(140deg, #218d7f, #12695f);
+      box-shadow: 0 5px 13px rgba(22, 124, 112, .16);
+    }
+
+    .conversation-item[aria-current="page"] {
+      color: #105e56;
+      border-color: #d4e8df;
+      background: #edf6f1;
+    }
+
+    .management-view {
+      width: 100%;
+      min-width: 0;
+      gap: 0;
+      padding: 16px 0 24px;
+    }
+
+    .management-view .topbar {
+      min-height: 64px;
+      padding: 0 0 14px;
+      border-bottom-color: #e2e8e2;
+    }
+
+    .management-layout {
+      width: 100%;
+      min-width: 0;
+      align-self: stretch;
+      grid-template-columns: 248px minmax(0, 1fr);
+      gap: 26px;
+      padding-top: 20px;
+    }
+
+    .management-nav {
+      position: sticky;
+      top: 16px;
+      min-height: min(720px, calc(100dvh - 100px));
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 16px;
+      color: #eff5f1;
+      border: 1px solid #263d39;
+      border-radius: 17px;
+      background: #1e312e;
+      box-shadow: 0 14px 34px rgba(29, 48, 43, .12);
+    }
+
+    .management-nav label {
+      margin: 2px 0 0;
+      color: #b7c8c0;
+      font-size: 12px;
+    }
+
+    .management-nav select {
+      min-height: 46px;
+      margin: 0 0 10px;
+      color: #f5faf7;
+      border-color: #3a514b;
+      background: #293d39;
+      font-size: 14px;
+    }
+
+    .management-nav button {
+      min-height: 46px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 0;
+      padding: 0 12px;
+      color: #d4e0da;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      text-align: left;
+      font-size: 14px;
+      font-weight: 650;
+      transition: background .15s, color .15s, border-color .15s;
+    }
+
+    .management-nav button:hover:not(:disabled),
+    .management-nav button.active {
+      color: #fff;
+      border-color: #38564f;
+      background: #2b4942;
+    }
+
+    .management-nav button:disabled {
+      cursor: not-allowed;
+      opacity: .48;
+    }
+
+    .management-nav .nav-icon {
+      width: 18px;
+      height: 18px;
+      flex: 0 0 auto;
+      stroke: currentColor;
+    }
+
+    .management-nav #managementLogoutButton {
+      margin-top: auto;
+      border-top-color: #38504a;
+    }
+
+    .management-panel {
+      min-width: 0;
+      padding: 4px 0 24px;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .panel-heading h1 { font-size: clamp(26px, 3vw, 34px); }
+    .panel-heading p { max-width: 660px; font-size: 15px; line-height: 1.55; }
+
+    .dashboard-welcome {
+      margin-bottom: 22px;
+      padding: 24px;
+      border: 1px solid #dfe9df;
+      border-radius: 18px;
+      background: linear-gradient(115deg, #fff 0%, #f0f7f0 100%);
+    }
+
+    .dashboard-welcome .eyebrow {
+      margin-bottom: 9px;
+      color: #167c70;
+      font-size: 12px;
+      letter-spacing: .1em;
+    }
+
+    .dashboard-welcome h1 {
+      margin: 0;
+      font-size: clamp(28px, 3vw, 38px);
+      letter-spacing: -.04em;
+    }
+
+    .dashboard-welcome h1 span,
+    #profileUsername { overflow-wrap: anywhere; }
+
+    .dashboard-welcome p {
+      max-width: 650px;
+      margin: 9px 0 17px;
+      color: #64736c;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    .dashboard-stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin: 0 0 25px;
+    }
+
+    .dashboard-stat {
+      min-width: 0;
+      padding: 17px;
+      border: 1px solid #e2e8e2;
+      border-radius: 14px;
+      background: #fff;
+      box-shadow: 0 6px 18px rgba(34, 57, 48, .035);
+    }
+
+    .dashboard-stat span {
+      display: block;
+      color: #64736c;
+      font-size: 13px;
+      font-weight: 650;
+      line-height: 1.4;
+    }
+
+    .dashboard-stat strong {
+      display: block;
+      margin-top: 10px;
+      color: #1d2b27;
+      font-size: clamp(26px, 3vw, 34px);
+      line-height: 1;
+    }
+
+    .dashboard-section-heading {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      margin: 0 0 14px;
+    }
+
+    .dashboard-section-heading h2 {
+      margin: 0;
+      font-size: 21px;
+      letter-spacing: -.025em;
+    }
+
+    .dashboard-section-heading p {
+      margin: 5px 0 0;
+      color: #64736c;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .dashboard-history {
+      margin-top: 22px;
+      padding: 20px;
+      border-color: #e2e8e2;
+      border-radius: 15px;
+      background: #fff;
+      box-shadow: 0 6px 18px rgba(34, 57, 48, .035);
+    }
+
+    .dashboard-history-heading h2 { font-size: 19px; }
+    .dashboard-history-heading p { font-size: 13px; }
+    .dashboard-history-item strong { font-size: 14px; }
+    .dashboard-history-item span,
+    .dashboard-history-empty { font-size: 13px; }
+
+    .chatbot-grid { gap: 14px; }
+    .chatbot-card {
+      border-color: #e2e8e2;
+      border-radius: 15px;
+      box-shadow: 0 6px 18px rgba(34, 57, 48, .035);
+    }
+
+    .chatbot-card h2 { font-size: 18px; }
+    .chatbot-card p { font-size: 14px; line-height: 1.55; }
+
+    .compact-button,
+    .secondary-button,
+    .danger-button,
+    .logout-button {
+      min-height: 46px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .secondary-button {
+      color: #30423b;
+      border-color: #dbe5de;
+      background: #fff;
+    }
+
+    .secondary-button:hover:not(:disabled) {
+      color: #105e56;
+      border-color: #bcd9ce;
+      background: #f4faf6;
+    }
+
+    .management-form {
+      max-width: none;
+      padding: 22px;
+      border-color: #e2e8e2;
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: 0 6px 18px rgba(34, 57, 48, .035);
+    }
+
+    .create-step {
+      padding: 20px 0;
+      border-bottom: 1px solid #e7ece7;
+    }
+
+    .create-step:first-child { padding-top: 0; }
+    .create-step:last-of-type { border-bottom: 0; }
+
+    .create-step-heading {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 15px;
+    }
+
+    .step-number {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      flex: 0 0 auto;
+      place-items: center;
+      color: #105e56;
+      border-radius: 11px;
+      background: #e8f4ed;
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .create-step-heading h2 {
+      margin: 1px 0 4px;
+      font-size: 19px;
+    }
+
+    .create-step-heading p {
+      margin: 0;
+      color: #64736c;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .create-info-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 13px;
+    }
+
+    .create-info-card {
+      min-width: 0;
+      padding: 16px;
+      border: 1px solid #e2e8e2;
+      border-radius: 13px;
+      background: #fbfcfa;
+    }
+
+    .create-info-card h3 {
+      margin: 0 0 7px;
+      font-size: 16px;
+    }
+
+    .create-info-card p {
+      margin: 0 0 12px;
+      color: #64736c;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .create-info-card input[type="file"],
+    .create-info-card input[type="url"],
+    .create-info-card textarea {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px;
+      border: 1px solid #dbe5de;
+      border-radius: 9px;
+      background: #fff;
+      color: #1d2b27;
+      font-size: 14px;
+    }
+
+    .create-info-card textarea {
+      min-height: 145px;
+      resize: vertical;
+      line-height: 1.55;
+    }
+
+    .create-info-card .compact-button {
+      width: 100%;
+      margin-top: 10px;
+    }
+
+    .create-file-list,
+    .create-link-list {
+      display: grid;
+      gap: 7px;
+      margin: 10px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .create-file-list li,
+    .create-link-item {
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      color: #40524a;
+      border: 1px solid #e2e8e2;
+      border-radius: 9px;
+      background: #fff;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+
+    .create-link-item button {
+      min-width: 40px;
+      min-height: 40px;
+      color: #8b3733;
+      border: 1px solid #f0d9d5;
+      border-radius: 8px;
+      background: #fff8f6;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .create-website-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+    }
+
+    .create-process-status {
+      min-height: 24px;
+      margin: 12px 0 0;
+      color: #64736c;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .create-final-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-top: 18px;
+    }
+
+    .create-final-actions .compact-button,
+    .create-final-actions .secondary-button { min-width: 190px; }
+
+    .simple-info-card {
+      padding: 22px;
+      border: 1px solid #e2e8e2;
+      border-radius: 15px;
+      background: #fff;
+      box-shadow: 0 6px 18px rgba(34, 57, 48, .035);
+    }
+
+    .simple-info-card h2 { margin: 0 0 8px; font-size: 20px; }
+    .simple-info-card p { color: #64736c; font-size: 15px; line-height: 1.6; }
+    .profile-detail { margin: 16px 0 0; color: #30423b; font-size: 15px; }
+
+    @media (min-width: 640px) and (max-width: 1024px) {
+      .management-layout { grid-template-columns: 210px minmax(0, 1fr); gap: 17px; }
+      .management-nav { padding: 12px; }
+      .management-nav button { gap: 9px; padding: 0 9px; font-size: 13px; }
+      .management-panel { padding-left: 0; }
+      .dashboard-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .create-info-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 639px) {
+      .management-view { padding: 12px 0 18px; }
+      .management-view .topbar { min-height: 54px; padding-bottom: 11px; }
+      .management-layout { grid-template-columns: minmax(0, 1fr); gap: 14px; padding-top: 13px; }
+      .management-nav {
+        position: static;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        padding: 10px;
+      }
+      .management-nav label,
+      .management-nav select { grid-column: 1 / -1; }
+      .management-nav button { justify-content: flex-start; min-height: 44px; margin: 0; padding: 0 9px; font-size: 13px; }
+      .management-nav #managementLogoutButton { margin-top: 0; }
+      .management-panel { padding: 0 0 18px; }
+      .panel-heading h1 { font-size: 27px; }
+      .panel-heading p { font-size: 14px; }
+      .dashboard-welcome { padding: 19px; }
+      .dashboard-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+      .dashboard-stat { padding: 13px; }
+      .dashboard-stat span { font-size: 12px; }
+      .dashboard-section-heading { align-items: stretch; flex-direction: column; }
+      .dashboard-history { padding: 15px; }
+      .management-form { padding: 16px; }
+      .create-step { padding: 17px 0; }
+      .create-info-grid { grid-template-columns: 1fr; }
+      .create-final-actions { flex-direction: column; }
+      .create-final-actions .compact-button,
+      .create-final-actions .secondary-button { width: 100%; }
+      .create-website-row { grid-template-columns: 1fr; }
+      .simple-info-card { padding: 17px; }
+    }
+  </style>
+  <script>window.RAG_API_BASE_URL = "__RAG_API_BASE_URL__";</script>
+</head>
+<body>
+  <main class="shell">
+    <section class="auth-view" id="authView" aria-labelledby="authTitle">
+      <div class="auth-layout">
+        <div class="intro">
+          <div class="brand">
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5 14.3 9.7 20.5 12l-6.2 2.3L12 20.5l-2.3-6.2L3.5 12l6.2-2.3L12 3.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m18.7 3 .7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7.7-2Z" fill="currentColor"/></svg>
+            </span>
+            <span class="brand-copy"><strong>EasyChat</strong><small>RAG AI workspace</small></span>
+          </div>
+          <p class="eyebrow" style="margin-top: 39px">A little more clarity</p>
+          <h1>Ideas move faster with a <span>thinking partner.</span></h1>
+          <p class="intro-copy">Ask questions, explore what you’re working on, and pick up right where you left off.</p>
+          <div class="feature-note">
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5 14.3 9.7 20.5 12l-6.2 2.3L12 20.5l-2.3-6.2L3.5 12l6.2-2.3L12 3.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+            </span>
+            Your conversations are saved to your account
+          </div>
+        </div>
+
+        <section class="auth-card">
+          <h2 id="authTitle">Welcome back</h2>
+          <p class="auth-subtitle" id="authSubtitle">Sign in to continue your conversation.</p>
+          <div class="tabs" role="tablist" aria-label="Account action">
+            <button class="tab" id="loginTab" type="button" role="tab" aria-selected="true">Log in</button>
+            <button class="tab" id="registerTab" type="button" role="tab" aria-selected="false">Create account</button>
+          </div>
+          <div class="notice" id="authNotice" role="status" aria-live="polite"></div>
+          <form id="authForm">
+            <label class="field hidden" id="registerNameField">
+              <span>Name</span>
+              <input id="registerName" name="name" type="text" autocomplete="name" maxlength="150" placeholder="Your name">
+            </label>
+            <label class="field hidden" id="registerEmailField">
+              <span>Email</span>
+              <input id="registerEmail" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com">
+            </label>
+            <label class="field">
+              <span>Username</span>
+              <input id="username" name="username" type="text" autocomplete="username" placeholder="Your username" required>
+            </label>
+            <label class="field">
+              <span>Password</span>
+              <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Your password" required>
+            </label>
+            <button class="primary-button" id="authSubmit" type="submit">Log in</button>
+          </form>
+          <p class="auth-footer">A calm space for curious minds.</p>
+        </section>
+      </div>
+    </section>
+
+    <section class="management-view hidden" id="managementView" aria-label="Chatbot management">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5 14.3 9.7 20.5 12l-6.2 2.3L12 20.5l-2.3-6.2L3.5 12l6.2-2.3L12 3.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+          </span>
+          <span class="brand-copy"><strong>EasyChat</strong><small>RAG AI workspace</small></span>
+        </div>
+        <div class="topbar-actions">
+          <span class="avatar" id="managementAvatar" aria-hidden="true">U</span>
+          <span class="account" id="managementAccountName"></span>
+        </div>
+      </header>
+
+      <section class="management-layout">
+        <nav class="management-nav" aria-label="Chatbot management navigation">
+          <label for="organizationSelect">Organization</label>
+          <select id="organizationSelect"></select>
+          <button type="button" id="dashboardNav" class="active" aria-current="page">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m3.5 10 8.5-6.5 8.5 6.5v9a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3.5 19v-9Z M9 20.5v-7h6v7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Home</span>
+          </button>
+          <button type="button" id="myChatbotsNav">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2.5" stroke-width="1.7"/><path d="M8 8h8M8 12h8M8 16h4" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <span>My Chatbots</span>
+          </button>
+          <button type="button" id="createNav">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-width="1.9" stroke-linecap="round"/></svg>
+            <span>Create Chatbot</span>
+          </button>
+          <button type="button" id="testNav">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H10l-5.5 4v-6.7A2.5 2.5 0 0 1 4 12.5v-7Z" stroke-width="1.7" stroke-linejoin="round"/><path d="M8 8h8M8 12h5" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <span>Test Chatbot</span>
+          </button>
+          <button type="button" id="publishingNav">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Publish Chatbot</span>
+          </button>
+          <button type="button" id="settingsNav">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" stroke-width="1.7"/><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 1 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 1 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 1 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z" stroke-width="1.35" stroke-linejoin="round"/></svg>
+            <span>Settings</span>
+          </button>
+          <button type="button" id="profileNav">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.5" stroke-width="1.7"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <span>Profile</span>
+          </button>
+          <button type="button" id="managementLogoutButton">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H10M14 8l4 4-4 4M8 12h10" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Logout</span>
+          </button>
+        </nav>
+
+        <main class="management-panel">
+          <div class="management-notice" id="managementNotice" role="status" aria-live="polite"></div>
+
+          <section id="dashboardScreen">
+            <div id="dashboardOverview">
+              <section class="dashboard-welcome">
+                <p class="eyebrow">Your workspace</p>
+                <h1>Welcome back, <span id="dashboardWelcomeName">there</span></h1>
+                <p>Build a helpful assistant for your business. Add your information, test the answers, and publish when you are ready.</p>
+                <div class="card-actions">
+                  <button class="secondary-button hidden" id="createOrganizationButton" type="button">Create organization</button>
+                  <button class="compact-button" id="dashboardCreateButton" type="button">Create New Chatbot</button>
+                  <button class="secondary-button" id="legacyChatButton" type="button">Open personal chat</button>
+                </div>
+              </section>
+              <section class="dashboard-stats" aria-label="Workspace overview">
+                <article class="dashboard-stat"><span>Total Chatbots</span><strong id="statChatbots">Loading…</strong></article>
+                <article class="dashboard-stat"><span>Information Sources</span><strong id="statSources">Loading…</strong></article>
+                <article class="dashboard-stat"><span>Total Conversations</span><strong id="statConversations">Loading…</strong></article>
+                <article class="dashboard-stat"><span>Published Chatbots</span><strong id="statPublished">Loading…</strong></article>
+              </section>
+            </div>
+
+            <section id="myChatbotsSection">
+              <div class="dashboard-section-heading">
+                <div>
+                  <h2>My Chatbots</h2>
+                  <p>Your assistants, all in one place.</p>
+                </div>
+                <button class="secondary-button" id="myChatbotsCreateButton" type="button">Create chatbot</button>
+              </div>
+              <div class="chatbot-grid" id="chatbotGrid"></div>
+            </section>
+            <section class="dashboard-history" id="dashboardHistorySection" aria-labelledby="dashboardHistoryTitle">
+              <div class="dashboard-history-heading">
+                <div>
+                  <h2 id="dashboardHistoryTitle">Recent activity</h2>
+                  <p>Pick up a recent conversation from one of your chatbots.</p>
+                </div>
+              </div>
+              <div class="dashboard-history-list" id="dashboardRecentList">
+                <span class="dashboard-history-empty">Loading recent conversations…</span>
+              </div>
+            </section>
+          </section>
+
+          <section id="organizationScreen" class="hidden">
+            <div class="panel-heading">
+              <div>
+                <h1>Create your organization</h1>
+                <p>This keeps your chatbot and business information together.</p>
+              </div>
+              <button class="secondary-button" type="button" data-back-dashboard>Back</button>
+            </div>
+            <form class="management-form" id="organizationForm">
+              <section class="create-step">
+                <label class="field" for="organizationName">
+                  <span>Business or organization name</span>
+                  <input id="organizationName" name="name" maxlength="150" required placeholder="For example, MiniHoney Restaurant">
+                </label>
+                <label class="field" for="organizationDescription">
+                  <span>Description (optional)</span>
+                  <textarea id="organizationDescription" name="description" rows="3" maxlength="2000" placeholder="What does your business do?"></textarea>
+                </label>
+                <button class="compact-button" id="organizationSubmit" type="submit">Create organization</button>
+              </section>
+            </form>
+          </section>
+
+          <section id="createScreen" class="hidden">
+            <div class="panel-heading">
+              <div>
+                <h1>Create a chatbot</h1>
+                <p>Follow three simple steps. You can update everything later.</p>
+              </div>
+              <button class="secondary-button" type="button" data-back-dashboard>Back</button>
+            </div>
+            <form class="management-form" id="createChatbotForm">
+              <input type="hidden" name="slug">
+              <input type="hidden" name="default_language" value="English">
+              <section class="create-step">
+                <div class="create-step-heading">
+                  <span class="step-number">1</span>
+                  <div><h2>Chatbot details</h2><p>Tell us the basics about your business assistant.</p></div>
+                </div>
+                <div class="form-grid">
+                  <label><span>Chatbot name</span><input name="name" required maxlength="150" placeholder="Example: Restaurant Assistant"></label>
+                  <label><span>Business name</span><input name="business_name" maxlength="150" placeholder="Your business name"></label>
+                  <label class="full"><span>Description</span><textarea name="description" placeholder="What can this assistant help your customers with?"></textarea></label>
+                  <label class="full"><span>Welcome message</span><textarea name="welcome_message" maxlength="2000">Hello! How can I help you?</textarea></label>
+                  <label class="full"><span>Instructions</span><textarea name="system_instructions" placeholder="What should your assistant know about its role?"></textarea></label>
+                </div>
+              </section>
+              <section class="create-step">
+                <div class="create-step-heading">
+                  <span class="step-number">2</span>
+                  <div><h2>Add information</h2><p>Choose any of these. Your information will be added to this chatbot.</p></div>
+                </div>
+                <div class="create-info-grid">
+                  <section class="create-info-card" aria-labelledby="createFilesTitle">
+                    <h3 id="createFilesTitle">Upload documents</h3>
+                    <p>Choose PDF, DOCX, TXT, or CSV files.</p>
+                    <input id="createKnowledgeFiles" type="file" accept=".pdf,.docx,.txt,.csv" multiple>
+                    <ul id="createFileList" class="create-file-list" aria-live="polite"></ul>
+                  </section>
+                  <section class="create-info-card" aria-labelledby="createTextTitle">
+                    <h3 id="createTextTitle">Add text information</h3>
+                    <p>Paste business details, services, prices, or common questions.</p>
+                    <textarea id="createKnowledgeText" name="initial_knowledge_text" maxlength="1048576" placeholder="Add your business information here…"></textarea>
+                  </section>
+                  <section class="create-info-card" aria-labelledby="createLinksTitle">
+                    <h3 id="createLinksTitle">Add website links</h3>
+                    <p>Add one or more pages with useful information.</p>
+                    <div class="create-website-row">
+                      <input id="createWebsiteUrl" type="url" placeholder="https://example.com" aria-label="Website URL">
+                      <button class="secondary-button" id="addWebsiteLinkButton" type="button">Add link</button>
+                    </div>
+                    <ul id="createWebsiteList" class="create-link-list" aria-live="polite"></ul>
+                  </section>
+                </div>
+                <p class="create-process-status" id="createKnowledgeStatus" role="status" aria-live="polite"></p>
+              </section>
+              <section class="create-step">
+                <div class="create-step-heading">
+                  <span class="step-number">3</span>
+                  <div><h2>Create and test</h2><p>We will save your chatbot and information, then open its live test.</p></div>
+                </div>
+                <div class="create-final-actions">
+                  <button class="compact-button" id="createChatbotSubmit" type="submit">Create chatbot and add information</button>
+                  <button class="secondary-button" type="button" data-back-dashboard>Cancel</button>
+                </div>
+              </section>
+            </form>
+          </section>
+
+          <section id="settingsScreen" class="hidden">
+            <div class="panel-heading">
+              <div><h1>Settings</h1><p>Simple workspace information and where to update chatbot settings.</p></div>
+            </div>
+            <section class="simple-info-card">
+              <h2>Chatbot settings</h2>
+              <p>Choose a chatbot under <strong>My Chatbots</strong> and select <strong>Settings</strong> to update its name, welcome message, or business details.</p>
+              <button class="compact-button" id="settingsMyChatbotsButton" type="button">Go to My Chatbots</button>
+            </section>
+          </section>
+
+          <section id="profileScreen" class="hidden">
+            <div class="panel-heading">
+              <div><h1>Profile</h1><p>Your account and organization access.</p></div>
+            </div>
+            <section class="simple-info-card">
+              <h2>Account</h2>
+              <p class="profile-detail">Signed in as <strong id="profileUsername">—</strong></p>
+              <p class="profile-detail" id="profileOrganizationSummary">Loading organization access…</p>
+            </section>
+          </section>
+
+          <section id="builderScreen" class="hidden">
+            <div class="panel-heading">
+              <div>
+                <h1 id="builderTitle">Chatbot Studio</h1>
+                <p>Shape instructions, add knowledge, and test responses in one workspace.</p>
+              </div>
+              <div class="card-actions">
+                <button class="compact-button" id="builderPublishButton" type="button">Publish</button>
+                <button class="secondary-button" type="button" data-back-dashboard>Back to chatbots</button>
+              </div>
+            </div>
+            <div class="builder-layout">
+              <div class="builder-column">
+                <section class="builder-card" id="builderSettingsPanel">
+                  <div class="builder-card-heading">
+                    <h2>Chatbot details</h2>
+                    <p>Update the name, business details, and greeting customers see.</p>
+                  </div>
+                  <form class="management-form" id="settingsChatbotForm">
+                    <input type="hidden" name="chatbot_id">
+                    <div class="form-grid">
+                      <label><span>Chatbot name</span><input name="name" required maxlength="150"></label>
+                      <label><span>Business name</span><input name="business_name" maxlength="150"></label>
+                      <label class="full"><span>Description</span><textarea name="description"></textarea></label>
+                      <label class="full"><span>Welcome message</span><textarea name="welcome_message"></textarea></label>
+                    </div>
+                    <div class="form-actions">
+                      <button class="compact-button" type="submit">Save settings</button>
+                    </div>
+                  </form>
+                </section>
+
+                <section class="builder-card" id="builderKnowledgePanel">
+                  <div class="builder-card-heading">
+                    <h2>Knowledge base</h2>
+                    <p>Upload documents, add a website, or provide business information for this chatbot.</p>
+                  </div>
+                  <div class="knowledge-layout">
+                    <div class="knowledge-add-grid">
+                      <form class="knowledge-form" id="knowledgeUploadForm">
+                        <h2>Upload document</h2>
+                        <label>PDF, DOCX, TXT, or CSV<input type="file" name="file" accept=".pdf,.docx,.txt,.csv" required></label>
+                        <button class="compact-button" type="submit">Upload document</button>
+                      </form>
+                      <form class="knowledge-form" id="knowledgeUrlForm">
+                        <h2>Add website link</h2>
+                        <input type="hidden" name="name">
+                        <label>Website URL<input name="url" type="url" placeholder="https://example.com" required></label>
+                        <button class="compact-button" type="submit">Add link</button>
+                      </form>
+                      <form class="knowledge-form" id="knowledgeTextForm">
+                        <h2>Add text information</h2>
+                        <input type="hidden" name="name" value="Business information">
+                        <input type="hidden" name="source_type" value="business_info">
+                        <label>Business information<textarea name="content" placeholder="Paste your menu, services, prices, FAQs, and other useful details." required maxlength="1048576"></textarea></label>
+                        <button class="compact-button" type="submit">Save information</button>
+                      </form>
+                    </div>
+                    <div class="knowledge-summary" id="knowledgeSummary"></div>
+                    <div class="knowledge-list" id="knowledgeList">
+                      <div class="knowledge-loading">Loading knowledge sources…</div>
+                    </div>
+                  </div>
+                </section>
+              </div>
+
+              <section class="builder-chat" id="builderTestPanel" aria-labelledby="testChatbotTitle">
+                <div class="builder-chat-heading">
+                  <h2 id="testChatbotTitle">Live chatbot test</h2>
+                  <p>Test with the saved instructions and this chatbot’s knowledge.</p>
+                </div>
+                <div class="test-layout">
+                  <div class="chat-error" id="testChatError" role="alert" aria-live="polite"></div>
+                  <div class="messages" id="testMessages" role="log" aria-live="polite" aria-relevant="additions text"></div>
+                  <div class="typing" id="testTyping" role="status" aria-label="Assistant is thinking">
+                    <i></i><i></i><i></i>
+                  </div>
+                  <form class="composer" id="testChatForm">
+                    <textarea id="testMessageInput" rows="1" aria-label="Test message" placeholder="Ask a question…" required></textarea>
+                    <button class="send-button" id="testSendButton" type="submit" aria-label="Send test message">
+                      <svg viewBox="0 0 24 24" fill="none"><path d="M4.5 11.5 19 5l-5.8 14-2.1-6-6.6-1.5Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
+                  </form>
+                </div>
+              </section>
+            </div>
+          </section>
+
+          <section id="recentConversationScreen" class="hidden">
+            <div class="panel-heading">
+              <div>
+                <h1 id="recentConversationTitle">Conversation</h1>
+                <p id="recentConversationSubtitle"></p>
+              </div>
+              <button class="secondary-button" type="button" data-back-dashboard>Back to chatbots</button>
+            </div>
+            <div class="recent-conversation-messages" id="recentConversationMessages" role="log" aria-live="polite"></div>
+          </section>
+
+          <section id="publishingScreen" class="hidden">
+            <div class="panel-heading">
+              <div>
+                <h1 id="publishingTitle">Publishing</h1>
+                <p>Share this chatbot on a public page, website, or API.</p>
+              </div>
+              <button class="secondary-button" type="button" data-back-dashboard>Back</button>
+            </div>
+            <div class="publishing-layout">
+              <section class="publishing-card">
+                <h2>Public status</h2>
+                <span class="publish-status unpublished" id="publishStatus">Unpublished</span>
+                <p id="publishDescription">Publish this chatbot to receive a public link and integration details.</p>
+                <div class="card-actions">
+                  <button class="compact-button" id="publishButton" type="button">Publish</button>
+                  <button class="secondary-button" id="openPublicButton" type="button" disabled>Open chatbot</button>
+                  <button class="secondary-button" id="copyPublicButton" type="button" disabled>Copy link</button>
+                </div>
+              </section>
+              <section class="publishing-card">
+                <h2>Website embed</h2>
+                <p>Add this code to a website that is listed in the allowed domains below.</p>
+                <pre class="code-block" id="embedCode">Publish the chatbot to generate embed code.</pre>
+                <div class="card-actions">
+                  <button class="secondary-button" id="copyEmbedButton" type="button" disabled>Copy embed code</button>
+                </div>
+              </section>
+              <section class="publishing-card public-preview hidden" id="publicPreview">
+                <h2>Public preview</h2>
+                <p>Preview the published chatbot as visitors will see it.</p>
+                <a id="publicPreviewLink" href="#" target="_blank" rel="noopener">Open public chatbot</a>
+                <iframe id="publicPreviewFrame" title="Published chatbot preview" loading="lazy"></iframe>
+              </section>
+              <section class="publishing-card">
+                <h2>Allowed website domains</h2>
+                <p>Use domains only, without a protocol or path.</p>
+                <form class="form-actions" id="domainForm">
+                  <input name="domain" placeholder="example.com" required aria-label="Website domain">
+                  <button class="compact-button" type="submit">Add domain</button>
+                </form>
+                <div class="domain-list" id="domainList"></div>
+              </section>
+              <section class="publishing-card">
+                <h2>API integration</h2>
+                <p>Create a public session, send messages, read history, and end the session using these endpoints.</p>
+                <p><a id="phase7DocsLink" href="/docs/phase7-integration" target="_blank" rel="noopener">Open JavaScript, React, Android, and iOS examples.</a></p>
+                <pre class="code-block" id="apiDocumentation">Publish the chatbot to view API details.</pre>
+              </section>
+              <section class="publishing-card publishing-conversations">
+                <h2>Conversations</h2>
+                <p>View internal and public conversations for this chatbot.</p>
+                <div class="publishing-conversation-layout">
+                  <div class="publishing-conversation-list" id="publishingConversationList"></div>
+                  <div class="publishing-conversation-messages" id="publishingConversationMessages">
+                    Select a conversation to view messages.
+                  </div>
+                </div>
+              </section>
+            </div>
+          </section>
+
+        </main>
+      </section>
+    </section>
+
+    <section class="chat-view hidden" id="chatView" aria-label="Chat">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5 14.3 9.7 20.5 12l-6.2 2.3L12 20.5l-2.3-6.2L3.5 12l6.2-2.3L12 3.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m18.7 3 .7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7.7-2Z" fill="currentColor"/></svg>
+          </span>
+          <span>RAG AI</span>
+        </div>
+        <div class="topbar-actions">
+          <button class="logout-button" id="backToWorkspaceButton" type="button" aria-label="Back to workspace">Back</button>
+          <span class="avatar" id="avatar" aria-hidden="true">U</span>
+          <span class="account" id="accountName"></span>
+          <button class="logout-button" id="logoutButton" type="button">Log out</button>
+        </div>
+      </header>
+
+      <section class="chat-layout">
+        <aside class="chat-sidebar" aria-label="Recent chats">
+          <button class="new-chat-button" id="newChatButton" type="button">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            New chat
+          </button>
+          <h2 class="sidebar-title">Recent chats</h2>
+          <nav class="conversation-list" id="conversationList" aria-label="Recent conversations"></nav>
+        </aside>
+
+        <section class="chat-content" aria-labelledby="conversationTitle">
+        <div class="chat-heading">
+          <h1 id="conversationTitle">Your conversation</h1>
+          <p>Ask anything. Your chat stays connected to your account.</p>
+        </div>
+        <div class="chat-error" id="chatError" role="alert" aria-live="polite"></div>
+        <div class="messages" id="messages" role="log" aria-live="polite" aria-relevant="additions text">
+          <div class="loading-history" id="historyLoading">Loading your conversation…</div>
+        </div>
+        <div class="typing" id="typing" role="status" aria-label="Assistant is thinking">
+          <i></i><i></i><i></i>
+        </div>
+        <form class="composer" id="chatForm">
+          <textarea id="messageInput" rows="1" aria-label="Message" placeholder="Message RAG AI…" required></textarea>
+          <button class="send-button" id="sendButton" type="submit" aria-label="Send message">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M4.5 11.5 19 5l-5.8 14-2.1-6-6.6-1.5Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="m11.1 13 4.1-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          </button>
+        </form>
+        <p class="composer-hint">Press Enter to send · Shift + Enter for a new line</p>
+        </section>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const configuredApiBaseUrl = window.RAG_API_BASE_URL || "";
+      const apiBaseUrl = configuredApiBaseUrl && configuredApiBaseUrl !== "__RAG_API_BASE_URL__"
+        ? configuredApiBaseUrl.replace(/\/+$/, "")
+        : window.location.origin;
+      document.getElementById("phase7DocsLink").href = `${apiBaseUrl}/docs/phase7-integration`;
+      const authView = document.getElementById("authView");
+      const managementView = document.getElementById("managementView");
+      const chatView = document.getElementById("chatView");
+      const authForm = document.getElementById("authForm");
+      const authTitle = document.getElementById("authTitle");
+      const authSubtitle = document.getElementById("authSubtitle");
+      const authSubmit = document.getElementById("authSubmit");
+      const authNotice = document.getElementById("authNotice");
+      const loginTab = document.getElementById("loginTab");
+      const registerTab = document.getElementById("registerTab");
+      const registerNameField = document.getElementById("registerNameField");
+      const registerEmailField = document.getElementById("registerEmailField");
+      const registerNameInput = document.getElementById("registerName");
+      const registerEmailInput = document.getElementById("registerEmail");
+      const usernameInput = document.getElementById("username");
+      const passwordInput = document.getElementById("password");
+      const accountName = document.getElementById("accountName");
+      const avatar = document.getElementById("avatar");
+      const backToWorkspaceButton = document.getElementById("backToWorkspaceButton");
+      const messages = document.getElementById("messages");
+      const historyLoading = document.getElementById("historyLoading");
+      const conversationTitle = document.getElementById("conversationTitle");
+      const newChatButton = document.getElementById("newChatButton");
+      const conversationList = document.getElementById("conversationList");
+      const chatError = document.getElementById("chatError");
+      const typing = document.getElementById("typing");
+      const chatForm = document.getElementById("chatForm");
+      const messageInput = document.getElementById("messageInput");
+      const sendButton = document.getElementById("sendButton");
+      const managementAccountName = document.getElementById("managementAccountName");
+      const managementAvatar = document.getElementById("managementAvatar");
+      const organizationSelect = document.getElementById("organizationSelect");
+      const chatbotGrid = document.getElementById("chatbotGrid");
+      const managementNotice = document.getElementById("managementNotice");
+      const dashboardScreen = document.getElementById("dashboardScreen");
+      const organizationScreen = document.getElementById("organizationScreen");
+      const organizationForm = document.getElementById("organizationForm");
+      const organizationSubmit = document.getElementById("organizationSubmit");
+      const createOrganizationButton = document.getElementById("createOrganizationButton");
+      const dashboardOverview = document.getElementById("dashboardOverview");
+      const dashboardWelcomeName = document.getElementById("dashboardWelcomeName");
+      const statChatbots = document.getElementById("statChatbots");
+      const statSources = document.getElementById("statSources");
+      const statConversations = document.getElementById("statConversations");
+      const statPublished = document.getElementById("statPublished");
+      const dashboardHistorySection = document.getElementById("dashboardHistorySection");
+      const settingsScreen = document.getElementById("settingsScreen");
+      const profileScreen = document.getElementById("profileScreen");
+      const profileUsername = document.getElementById("profileUsername");
+      const profileOrganizationSummary = document.getElementById("profileOrganizationSummary");
+      const createScreen = document.getElementById("createScreen");
+      const builderScreen = document.getElementById("builderScreen");
+      const recentConversationScreen = document.getElementById("recentConversationScreen");
+      const publishingScreen = document.getElementById("publishingScreen");
+      const builderTitle = document.getElementById("builderTitle");
+      const dashboardRecentList = document.getElementById("dashboardRecentList");
+      const recentConversationTitle = document.getElementById("recentConversationTitle");
+      const recentConversationSubtitle = document.getElementById("recentConversationSubtitle");
+      const recentConversationMessages = document.getElementById("recentConversationMessages");
+      const createChatbotForm = document.getElementById("createChatbotForm");
+      const createKnowledgeFiles = document.getElementById("createKnowledgeFiles");
+      const createFileList = document.getElementById("createFileList");
+      const createKnowledgeText = document.getElementById("createKnowledgeText");
+      const createWebsiteUrl = document.getElementById("createWebsiteUrl");
+      const createWebsiteList = document.getElementById("createWebsiteList");
+      const addWebsiteLinkButton = document.getElementById("addWebsiteLinkButton");
+      const createKnowledgeStatus = document.getElementById("createKnowledgeStatus");
+      const createChatbotSubmit = document.getElementById("createChatbotSubmit");
+      const settingsChatbotForm = document.getElementById("settingsChatbotForm");
+      const builderPublishButton = document.getElementById("builderPublishButton");
+      const testMessages = document.getElementById("testMessages");
+      const testChatError = document.getElementById("testChatError");
+      const testTyping = document.getElementById("testTyping");
+      const testChatForm = document.getElementById("testChatForm");
+      const testMessageInput = document.getElementById("testMessageInput");
+      const testSendButton = document.getElementById("testSendButton");
+      const knowledgeList = document.getElementById("knowledgeList");
+      const knowledgeUploadForm = document.getElementById("knowledgeUploadForm");
+      const knowledgeUrlForm = document.getElementById("knowledgeUrlForm");
+      const knowledgeTextForm = document.getElementById("knowledgeTextForm");
+      const knowledgeSummary = document.getElementById("knowledgeSummary");
+      const publishingTitle = document.getElementById("publishingTitle");
+      const publishStatus = document.getElementById("publishStatus");
+      const publishDescription = document.getElementById("publishDescription");
+      const publishButton = document.getElementById("publishButton");
+      const openPublicButton = document.getElementById("openPublicButton");
+      const copyPublicButton = document.getElementById("copyPublicButton");
+      const embedCode = document.getElementById("embedCode");
+      const copyEmbedButton = document.getElementById("copyEmbedButton");
+      const domainForm = document.getElementById("domainForm");
+      const domainList = document.getElementById("domainList");
+      const apiDocumentation = document.getElementById("apiDocumentation");
+      const publishingConversationList = document.getElementById("publishingConversationList");
+      const publishingConversationMessages = document.getElementById("publishingConversationMessages");
+      const publicPreview = document.getElementById("publicPreview");
+      const publicPreviewLink = document.getElementById("publicPreviewLink");
+      const publicPreviewFrame = document.getElementById("publicPreviewFrame");
+
+      let authMode = "login";
+      let sending = false;
+      let activeConversationId = null;
+      let loadingConversationId = null;
+      let deletingConversationId = null;
+      let conversations = [];
+      let organizations = [];
+      let chatbots = [];
+      let currentOrganizationId = null;
+      let currentOrganizationRole = null;
+      let activeChatbotId = null;
+      let testConversationId = null;
+      let activeKnowledgeChatbotId = null;
+      let knowledgeSources = [];
+      let knowledgeBusy = false;
+      let activePublishingChatbotId = null;
+      let publishingIntegration = null;
+      let creationWebsiteLinks = [];
+
+      function getToken() {
+        return localStorage.getItem("access_token");
+      }
+
+      function showNotice(message, success) {
+        authNotice.textContent = message;
+        authNotice.classList.toggle("success", Boolean(success));
+        authNotice.classList.add("visible");
+      }
+
+      function clearNotice() {
+        authNotice.textContent = "";
+        authNotice.classList.remove("visible", "success");
+      }
+
+      function showChat(username) {
+        authView.classList.add("hidden");
+        managementView.classList.add("hidden");
+        chatView.classList.remove("hidden");
+        accountName.textContent = username;
+        avatar.textContent = username.trim().charAt(0).toUpperCase() || "U";
+      }
+
+      function showManagement(username) {
+        authView.classList.add("hidden");
+        chatView.classList.add("hidden");
+        managementView.classList.remove("hidden");
+        managementAccountName.textContent = username;
+        managementAvatar.textContent = username.trim().charAt(0).toUpperCase() || "U";
+        dashboardWelcomeName.textContent = username || "there";
+        profileUsername.textContent = username || "—";
+        showManagementScreen("dashboard");
+      }
+
+      function showAuth(message) {
+        localStorage.removeItem("access_token");
+        localStorage.removeItem("username");
+        chatView.classList.add("hidden");
+        managementView.classList.add("hidden");
+        authView.classList.remove("hidden");
+        messages.replaceChildren(historyLoading);
+        historyLoading.classList.remove("hidden");
+        messageInput.value = "";
+        messageInput.style.height = "auto";
+        activeConversationId = null;
+        loadingConversationId = null;
+        conversations = [];
+        conversationList.replaceChildren();
+        organizations = [];
+        chatbots = [];
+        currentOrganizationId = null;
+        currentOrganizationRole = null;
+        activeChatbotId = null;
+        activeKnowledgeChatbotId = null;
+        activePublishingChatbotId = null;
+        organizationSelect.replaceChildren();
+        chatbotGrid.replaceChildren();
+        dashboardRecentList.replaceChildren();
+        resetDashboardCounts("0");
+        profileOrganizationSummary.textContent = "Sign in to see organization access.";
+        updateComposerAvailability();
+        clearChatError();
+        clearManagementNotice();
+        if (message) {
+          setAuthMode("login");
+          showNotice(message, false);
+        }
+      }
+
+      function setAuthMode(mode) {
+        authMode = mode;
+        const isLogin = mode === "login";
+        loginTab.setAttribute("aria-selected", String(isLogin));
+        registerTab.setAttribute("aria-selected", String(!isLogin));
+        authTitle.textContent = isLogin ? "Welcome back" : "Create your account";
+        authSubtitle.textContent = isLogin
+          ? "Sign in to continue your conversation."
+          : "Make an account to start chatting.";
+        authSubmit.textContent = isLogin ? "Log in" : "Create account";
+        passwordInput.autocomplete = isLogin ? "current-password" : "new-password";
+        registerNameField.classList.toggle("hidden", isLogin);
+        registerEmailField.classList.toggle("hidden", isLogin);
+        registerNameInput.required = !isLogin;
+        registerEmailInput.required = !isLogin;
+        clearNotice();
+      }
+
+      function clearChatError() {
+        chatError.textContent = "";
+        chatError.classList.remove("visible");
+      }
+
+      function showChatError(message) {
+        chatError.textContent = message;
+        chatError.classList.add("visible");
+      }
+
+      async function request(url, options, timeoutMs = 0) {
+        let response;
+        const controller = timeoutMs > 0 ? new AbortController() : null;
+        const requestOptions = controller
+          ? { ...options, signal: controller.signal }
+          : options;
+        const timeout = controller
+          ? setTimeout(() => controller.abort(), timeoutMs)
+          : null;
+        try {
+          const requestUrl = url.startsWith("/")
+            ? new URL(url, `${apiBaseUrl}/`).toString()
+            : url;
+          response = await fetch(requestUrl, requestOptions);
+        } catch (error) {
+          if (controller && controller.signal.aborted) {
+            throw new Error("The server took too long to respond. Please try again.");
+          }
+          throw new Error("Could not reach the server. Check your connection and try again.");
+        } finally {
+          if (timeout !== null) clearTimeout(timeout);
+        }
+
+        let data = {};
+        try {
+          data = await response.json();
+        } catch {
+          if (response.ok) {
+            throw new Error("The server returned an unreadable response.");
+          }
+        }
+
+        if (!response.ok) {
+          const detail = typeof data.detail === "string" ? data.detail : "";
+          const error = new Error(detail || `Request failed (${response.status}).`);
+          error.status = response.status;
+          throw error;
+        }
+        return data;
+      }
+
+      function authenticatedOptions(method, body) {
+        const options = {
+          method,
+          headers: { Authorization: `Bearer ${getToken()}` }
+        };
+        if (body !== undefined) {
+          options.headers["Content-Type"] = "application/json";
+          options.body = JSON.stringify(body);
+        }
+        return options;
+      }
+
+      function authenticatedFormOptions(method, formData) {
+        return {
+          method,
+          headers: { Authorization: `Bearer ${getToken()}` },
+          body: formData
+        };
+      }
+
+      function messageNode(role, content, createdAt, sources) {
+        const row = document.createElement("article");
+        row.className = `message ${role === "user" ? "user" : "assistant"}`;
+
+        const label = document.createElement("span");
+        label.className = "message-label";
+        label.textContent = role === "user" ? "You" : "RAG AI";
+
+        const bubble = document.createElement("div");
+        bubble.className = "bubble";
+        bubble.textContent = content;
+
+        row.append(label, bubble);
+        if (Array.isArray(sources) && sources.length > 0) {
+          const references = document.createElement("div");
+          references.className = "source-references";
+          references.setAttribute("aria-label", "Knowledge sources");
+          for (const source of sources) {
+            const reference = document.createElement("span");
+            reference.className = "source-reference";
+            reference.textContent = source.page_number
+              ? `${source.source_name} · page ${source.page_number}`
+              : source.source_name;
+            references.append(reference);
+          }
+          row.append(references);
+        }
+        if (createdAt) {
+          const date = new Date(createdAt);
+          if (!Number.isNaN(date.getTime())) {
+            const time = document.createElement("time");
+            time.className = "message-time";
+            time.dateTime = date.toISOString();
+            time.textContent = new Intl.DateTimeFormat(undefined, {
+              hour: "numeric",
+              minute: "2-digit"
+            }).format(date);
+            row.append(time);
+          }
+        }
+        return row;
+      }
+
+      function scrollToLatest() {
+        const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+        messages.scrollTo({ top: messages.scrollHeight, behavior });
+      }
+
+      function renderHistory(history) {
+        messages.replaceChildren();
+        if (history.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          const orb = document.createElement("span");
+          orb.className = "empty-orb";
+          orb.setAttribute("aria-hidden", "true");
+          orb.innerHTML = '<svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5 14.3 9.7 20.5 12l-6.2 2.3L12 20.5l-2.3-6.2L3.5 12l6.2-2.3L12 3.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+          const title = document.createElement("strong");
+          title.textContent = activeConversationId == null ? "Start a new chat" : "What’s on your mind?";
+          const prompt = document.createElement("span");
+          prompt.textContent = activeConversationId == null
+            ? "Choose New chat to begin a conversation."
+            : "Send a message to start your conversation.";
+          empty.append(orb, title, prompt);
+          messages.append(empty);
+          return;
+        }
+        for (const item of history) {
+          if (item && (item.role === "user" || item.role === "assistant") && typeof item.content === "string") {
+            messages.append(messageNode(item.role, item.content, item.created_at));
+          }
+        }
+        scrollToLatest();
+      }
+
+      function handleConversationError(error) {
+        if (error.status === 401) {
+          showAuth("Your session has expired. Please log in again.");
+          return;
+        }
+        showChatError(error.message);
+      }
+
+      function updateComposerAvailability() {
+        const disabled = sending || loadingConversationId === activeConversationId || activeConversationId == null;
+        messageInput.disabled = disabled;
+        sendButton.disabled = disabled;
+      }
+
+      function renderConversations() {
+        conversationList.replaceChildren();
+        if (conversations.length === 0) {
+          const empty = document.createElement("span");
+          empty.className = "sidebar-empty";
+          empty.textContent = "No recent chats";
+          conversationList.append(empty);
+          return;
+        }
+
+        for (const conversation of conversations) {
+          const entry = document.createElement("div");
+          entry.className = "conversation-entry";
+
+          const selectButton = document.createElement("button");
+          selectButton.type = "button";
+          selectButton.className = "conversation-item";
+          selectButton.setAttribute("aria-label", conversation.title);
+          if (conversation.id === activeConversationId) {
+            selectButton.setAttribute("aria-current", "page");
+          }
+
+          const title = document.createElement("span");
+          title.className = "conversation-item-title";
+          title.textContent = conversation.title;
+          selectButton.append(title);
+
+          const updatedAt = new Date(conversation.updated_at);
+          if (!Number.isNaN(updatedAt.getTime())) {
+            const date = document.createElement("span");
+            date.className = "conversation-item-date";
+            date.textContent = new Intl.DateTimeFormat(undefined, {
+              month: "short",
+              day: "numeric"
+            }).format(updatedAt);
+            selectButton.append(date);
+          }
+          selectButton.addEventListener("click", () => selectConversation(conversation.id));
+
+          const deleteButton = document.createElement("button");
+          deleteButton.type = "button";
+          deleteButton.className = "conversation-delete";
+          deleteButton.setAttribute("aria-label", `Delete ${conversation.title}`);
+          deleteButton.title = `Delete ${conversation.title}`;
+          deleteButton.disabled = sending || deletingConversationId !== null;
+          deleteButton.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.5 7h15M9 7V4.5h6V7m-8.5 0 .8 13h9.4l.8-13M10 10.5v6m4-6v6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+          deleteButton.addEventListener("click", () => deleteConversation(conversation.id));
+
+          entry.append(selectButton, deleteButton);
+          conversationList.append(entry);
+        }
+      }
+
+      function showManagementNotice(message, success) {
+        managementNotice.textContent = message;
+        managementNotice.classList.toggle("success", Boolean(success));
+        managementNotice.classList.add("visible");
+      }
+
+      function clearManagementNotice() {
+        managementNotice.textContent = "";
+        managementNotice.classList.remove("visible", "success");
+      }
+
+      function showManagementScreen(screen) {
+        const dashboardVisible = screen === "dashboard" || screen === "chatbots";
+        dashboardScreen.classList.toggle("hidden", !dashboardVisible);
+        organizationScreen.classList.toggle("hidden", screen !== "organization");
+        dashboardOverview.classList.toggle("hidden", screen === "chatbots");
+        dashboardHistorySection.classList.toggle("hidden", screen === "chatbots");
+        createScreen.classList.toggle("hidden", screen !== "create");
+        builderScreen.classList.toggle(
+          "hidden",
+          !["builder", "settings", "knowledge", "test"].includes(screen)
+        );
+        recentConversationScreen.classList.toggle("hidden", screen !== "recent");
+        publishingScreen.classList.toggle("hidden", screen !== "publishing");
+        settingsScreen.classList.toggle("hidden", screen !== "workspaceSettings");
+        profileScreen.classList.toggle("hidden", screen !== "profile");
+        const activeNav = {
+          dashboard: "dashboardNav",
+          chatbots: "myChatbotsNav",
+          create: "createNav",
+          test: "testNav",
+          publishing: "publishingNav",
+          workspaceSettings: "settingsNav",
+          profile: "profileNav",
+          organization: "dashboardNav",
+          builder: "myChatbotsNav",
+          settings: "myChatbotsNav",
+          knowledge: "myChatbotsNav",
+          recent: "myChatbotsNav"
+        }[screen];
+        for (const id of [
+          "dashboardNav",
+          "myChatbotsNav",
+          "createNav",
+          "testNav",
+          "publishingNav",
+          "settingsNav",
+          "profileNav"
+        ]) {
+          const button = document.getElementById(id);
+          const active = id === activeNav;
+          button.classList.toggle("active", active);
+          if (active) button.setAttribute("aria-current", "page");
+          else button.removeAttribute("aria-current");
+        }
+        clearManagementNotice();
+      }
+
+      function canManageChatbots() {
+        return currentOrganizationRole === "client_admin" || currentOrganizationRole === "super_admin";
+      }
+
+      function updateProfileOrganizationSummary() {
+        if (!organizations.length) {
+          profileOrganizationSummary.textContent = "No organization access is assigned to this account.";
+          return;
+        }
+        const labels = organizations.map((organization) => {
+          const role = organization.role === "client_admin"
+            ? "Organization administrator"
+            : organization.role === "super_admin"
+              ? "Platform administrator"
+              : "Team member";
+          return `${organization.name} — ${role}`;
+        });
+        profileOrganizationSummary.textContent = labels.join(" · ");
+      }
+
+      function resetDashboardCounts(value) {
+        statChatbots.textContent = value;
+        statSources.textContent = value;
+        statConversations.textContent = value;
+        statPublished.textContent = value;
+      }
+
+      async function loadOrganizations() {
+        clearManagementNotice();
+        resetDashboardCounts("Loading…");
+        dashboardRecentList.textContent = "Loading recent activity…";
+        try {
+          organizations = await request("/organizations", authenticatedOptions("GET"), 15000);
+          organizationSelect.replaceChildren();
+          if (!Array.isArray(organizations) || organizations.length === 0) {
+            const option = document.createElement("option");
+            option.textContent = "No organizations available";
+            organizationSelect.append(option);
+            organizationSelect.disabled = true;
+            createOrganizationButton.classList.remove("hidden");
+            document.getElementById("dashboardCreateButton").disabled = true;
+            document.getElementById("myChatbotsCreateButton").disabled = true;
+            document.getElementById("createNav").disabled = true;
+            currentOrganizationId = null;
+            currentOrganizationRole = null;
+            chatbots = [];
+            renderChatbots();
+            resetDashboardCounts("0");
+            dashboardRecentList.textContent = "Recent activity will appear here after you create an organization and chatbot.";
+            updateProfileOrganizationSummary();
+            showManagementNotice("Create an organization to get started. Your chatbots and information will be saved there.", false);
+            return;
+          }
+          createOrganizationButton.classList.add("hidden");
+          organizationSelect.disabled = false;
+          for (const organization of organizations) {
+            const option = document.createElement("option");
+            option.value = String(organization.id);
+            option.textContent = organization.name;
+            organizationSelect.append(option);
+          }
+          currentOrganizationId = organizations[0].id;
+          currentOrganizationRole = organizations[0].role;
+          document.getElementById("dashboardCreateButton").disabled = !canManageChatbots();
+          document.getElementById("myChatbotsCreateButton").disabled = !canManageChatbots();
+          document.getElementById("createNav").disabled = !canManageChatbots();
+          organizationSelect.value = String(currentOrganizationId);
+          updateProfileOrganizationSummary();
+          await loadChatbots();
+        } catch (error) {
+          if (error.status === 401) {
+            showAuth("Your session has expired. Please log in again.");
+            return;
+          }
+          resetDashboardCounts("—");
+          dashboardRecentList.textContent = `Recent activity could not be loaded: ${error.message}`;
+          showManagementNotice(error.message, false);
+        }
+      }
+
+      async function loadChatbots() {
+        if (currentOrganizationId == null) {
+          chatbots = [];
+          renderChatbots();
+          resetDashboardCounts("0");
+          return;
+        }
+        const organizationId = currentOrganizationId;
+        clearManagementNotice();
+        try {
+          const result = await request(
+            `/organizations/${encodeURIComponent(organizationId)}/chatbots`,
+            authenticatedOptions("GET"),
+            15000
+          );
+          if (organizationId !== currentOrganizationId) return;
+          chatbots = Array.isArray(result) ? result : [];
+          renderChatbots();
+          statChatbots.textContent = String(chatbots.length);
+          statPublished.textContent = String(chatbots.filter((chatbot) => chatbot.is_published).length);
+          await loadDashboardOverview();
+        } catch (error) {
+          if (error.status === 401) {
+            showAuth("Your session has expired. Please log in again.");
+            return;
+          }
+          if (organizationId === currentOrganizationId) {
+            statSources.textContent = "—";
+            statConversations.textContent = "—";
+            dashboardRecentList.textContent = `Recent activity could not be loaded: ${error.message}`;
+            showManagementNotice(error.message, false);
+          }
+        }
+      }
+
+      async function loadDashboardOverview() {
+        const organizationId = currentOrganizationId;
+        const organizationChatbots = chatbots.slice();
+        dashboardRecentList.replaceChildren();
+        if (organizationChatbots.length === 0) {
+          const empty = document.createElement("span");
+          empty.className = "dashboard-history-empty";
+          empty.textContent = "No conversations yet. Open a chatbot studio to start testing.";
+          dashboardRecentList.append(empty);
+          statSources.textContent = "0";
+          statConversations.textContent = "0";
+          return;
+        }
+        try {
+          const results = await Promise.all(organizationChatbots.map(async (chatbot) => {
+            const base = `/organizations/${encodeURIComponent(organizationId)}/chatbots/${encodeURIComponent(chatbot.id)}`;
+            const [sources, conversationsForBot] = await Promise.all([
+              request(`${base}/knowledge`, authenticatedOptions("GET"), 15000),
+              request(`${base}/conversations`, authenticatedOptions("GET"), 15000)
+            ]);
+            return {
+              chatbot,
+              sources: Array.isArray(sources) ? sources : [],
+              conversations: Array.isArray(conversationsForBot) ? conversationsForBot : []
+            };
+          }));
+          if (organizationId !== currentOrganizationId) return;
+          const allConversations = results.flatMap((result) =>
+            result.conversations.map((conversation) => ({ ...conversation, chatbot: result.chatbot }))
+          );
+          statSources.textContent = String(results.reduce((total, result) => total + result.sources.length, 0));
+          statConversations.textContent = String(allConversations.length);
+          const recent = allConversations
+            .sort((left, right) => new Date(right.updated_at).getTime() - new Date(left.updated_at).getTime())
+            .slice(0, 6);
+          if (recent.length === 0) {
+            const empty = document.createElement("span");
+            empty.className = "dashboard-history-empty";
+            empty.textContent = "No conversations yet. Open a chatbot studio to start testing.";
+            dashboardRecentList.append(empty);
+            return;
+          }
+          for (const conversation of recent) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "dashboard-history-item";
+            const title = document.createElement("strong");
+            title.textContent = conversation.title || "New conversation";
+            const meta = document.createElement("span");
+            const updated = new Date(conversation.updated_at);
+            const dateLabel = Number.isNaN(updated.getTime())
+              ? ""
+              : new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(updated);
+            meta.textContent = [conversation.chatbot.name, dateLabel].filter(Boolean).join(" · ");
+            button.append(title, meta);
+            button.addEventListener("click", () => openRecentConversation(conversation.chatbot, conversation));
+            dashboardRecentList.append(button);
+          }
+        } catch (error) {
+          if (organizationId !== currentOrganizationId) return;
+          if (error.status === 401) {
+            showAuth("Your session has expired. Please log in again.");
+            return;
+          }
+          statSources.textContent = "—";
+          statConversations.textContent = "—";
+          const failed = document.createElement("span");
+          failed.className = "dashboard-history-empty";
+          failed.textContent = `Could not load workspace activity: ${error.message}`;
+          dashboardRecentList.append(failed);
+          showManagementNotice(error.message, false);
+        }
+      }
+
+      function renderChatbots() {
+        chatbotGrid.replaceChildren();
+        if (!Array.isArray(chatbots) || chatbots.length === 0) {
+          const empty = document.createElement("p");
+          empty.textContent = currentOrganizationId == null
+            ? "Join an organization to see its chatbots."
+            : "No chatbots have been created for this organization yet.";
+          chatbotGrid.append(empty);
+          return;
+        }
+        for (const chatbot of chatbots) {
+          const card = document.createElement("article");
+          card.className = "chatbot-card";
+
+          const title = document.createElement("h2");
+          title.textContent = chatbot.name;
+          const status = document.createElement("span");
+          status.className = `status-pill${chatbot.is_active && !chatbot.is_archived ? "" : " inactive"}`;
+          status.textContent = chatbot.is_archived ? "Archived" : chatbot.is_active ? "Active" : "Inactive";
+          const description = document.createElement("p");
+          description.textContent = chatbot.description || "No description provided.";
+          const actions = document.createElement("div");
+          actions.className = "card-actions";
+
+          const testButton = document.createElement("button");
+          testButton.type = "button";
+          testButton.className = "compact-button";
+          testButton.textContent = "Open studio";
+          testButton.disabled = chatbot.is_archived;
+          testButton.addEventListener("click", () => openChatbotTest(chatbot));
+
+          const settingsButton = document.createElement("button");
+          settingsButton.type = "button";
+          settingsButton.className = "secondary-button";
+          settingsButton.textContent = "Settings";
+          settingsButton.disabled = !canManageChatbots() || chatbot.is_archived;
+          settingsButton.addEventListener("click", () => openChatbotSettings(chatbot));
+
+          const knowledgeButton = document.createElement("button");
+          knowledgeButton.type = "button";
+          knowledgeButton.className = "secondary-button";
+          knowledgeButton.textContent = "Knowledge base";
+          knowledgeButton.disabled = chatbot.is_archived;
+          knowledgeButton.addEventListener("click", () => openKnowledgeBase(chatbot));
+
+          const publishingButton = document.createElement("button");
+          publishingButton.type = "button";
+          publishingButton.className = "secondary-button";
+          publishingButton.textContent = chatbot.is_published ? "Published" : "Publish";
+          publishingButton.disabled = !canManageChatbots() || chatbot.is_archived;
+          publishingButton.addEventListener("click", () => openPublishing(chatbot));
+
+          const statusButton = document.createElement("button");
+          statusButton.type = "button";
+          statusButton.className = "secondary-button";
+          statusButton.textContent = chatbot.is_active ? "Deactivate" : "Activate";
+          statusButton.disabled = !canManageChatbots() || chatbot.is_archived;
+          statusButton.addEventListener("click", () => setChatbotStatus(chatbot));
+
+          const archiveButton = document.createElement("button");
+          archiveButton.type = "button";
+          archiveButton.className = "danger-button";
+          archiveButton.textContent = "Archive";
+          archiveButton.disabled = !canManageChatbots() || chatbot.is_archived;
+          archiveButton.addEventListener("click", () => archiveChatbot(chatbot));
+
+          actions.append(testButton, settingsButton, knowledgeButton, publishingButton, statusButton, archiveButton);
+          card.append(title, status, description, actions);
+          chatbotGrid.append(card);
+        }
+      }
+
+      function setFormValues(form, values) {
+        for (const element of form.elements) {
+          if (!element.name || element.type === "hidden") continue;
+          if (element.name === "is_active") {
+            element.value = String(Boolean(values[element.name]));
+          } else if (values[element.name] !== undefined && values[element.name] !== null) {
+            element.value = values[element.name];
+          }
+        }
+      }
+
+      function renderCreateFileList() {
+        createFileList.replaceChildren();
+        const files = Array.from(createKnowledgeFiles.files || []);
+        if (files.length === 0) {
+          const item = document.createElement("li");
+          item.textContent = "No documents selected yet.";
+          createFileList.append(item);
+          return;
+        }
+        for (const file of files) {
+          const item = document.createElement("li");
+          item.textContent = file.name;
+          createFileList.append(item);
+        }
+      }
+
+      function renderCreateWebsiteLinks() {
+        createWebsiteList.replaceChildren();
+        for (const [index, item] of creationWebsiteLinks.entries()) {
+          const row = document.createElement("li");
+          row.className = "create-link-item";
+          const label = document.createElement("span");
+          label.textContent = item.url;
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.textContent = "Remove";
+          remove.setAttribute("aria-label", `Remove ${item.url}`);
+          remove.addEventListener("click", () => {
+            creationWebsiteLinks.splice(index, 1);
+            renderCreateWebsiteLinks();
+          });
+          row.append(label, remove);
+          createWebsiteList.append(row);
+        }
+      }
+
+      function addCreationWebsiteLink() {
+        const rawUrl = createWebsiteUrl.value.trim();
+        let parsedUrl;
+        try {
+          parsedUrl = new URL(rawUrl);
+          if (!["http:", "https:"].includes(parsedUrl.protocol) || !parsedUrl.hostname) {
+            throw new Error("Unsupported website address.");
+          }
+        } catch {
+          showManagementNotice("Enter a complete website address beginning with https://.", false);
+          return;
+        }
+        const normalizedUrl = parsedUrl.href;
+        if (creationWebsiteLinks.some((item) => item.url === normalizedUrl)) {
+          showManagementNotice("That website link is already in the list.", false);
+          return;
+        }
+        creationWebsiteLinks.push({ url: normalizedUrl, name: parsedUrl.hostname });
+        createWebsiteUrl.value = "";
+        renderCreateWebsiteLinks();
+        clearManagementNotice();
+      }
+
+      async function saveInitialKnowledge(chatbot, files, text, links) {
+        const base = `/organizations/${encodeURIComponent(currentOrganizationId)}/chatbots/${encodeURIComponent(chatbot.id)}/knowledge`;
+        const failures = [];
+        for (const [index, file] of files.entries()) {
+          createKnowledgeStatus.textContent = `Saving document ${index + 1} of ${files.length}: ${file.name}`;
+          const formData = new FormData();
+          formData.append("file", file);
+          try {
+            const source = await request(
+              `${base}/upload`,
+              authenticatedFormOptions("POST", formData)
+            );
+            if (source.status === "failed") {
+              failures.push(`${file.name}: ${source.error_message || "processing failed"}`);
+            }
+          } catch (error) {
+            if (error.status === 401) throw error;
+            failures.push(`${file.name}: ${error.message}`);
+          }
+        }
+
+        if (text.trim()) {
+          createKnowledgeStatus.textContent = "Saving your text information…";
+          try {
+            const source = await request(
+              `${base}/text`,
+              authenticatedOptions("POST", {
+                name: "Business information",
+                source_type: "business_info",
+                content: text.trim()
+              })
+            );
+            if (source.status === "failed") {
+              failures.push(`Business information: ${source.error_message || "processing failed"}`);
+            }
+          } catch (error) {
+            if (error.status === 401) throw error;
+            failures.push(`Business information: ${error.message}`);
+          }
+        }
+
+        for (const [index, link] of links.entries()) {
+          createKnowledgeStatus.textContent = `Saving website link ${index + 1} of ${links.length}: ${link.name}`;
+          try {
+            const source = await request(
+              `${base}/url`,
+              authenticatedOptions("POST", link)
+            );
+            if (source.status === "failed") {
+              failures.push(`${link.name}: ${source.error_message || "processing failed"}`);
+            }
+          } catch (error) {
+            if (error.status === 401) throw error;
+            failures.push(`${link.name}: ${error.message}`);
+          }
+        }
+        return failures;
+      }
+
+      function openCreateChatbot() {
+        if (!canManageChatbots()) {
+          showManagementNotice("An organization administrator must add you to an organization before you can create a chatbot.", false);
+          return;
+        }
+        createChatbotForm.reset();
+        creationWebsiteLinks = [];
+        createKnowledgeStatus.textContent = "";
+        renderCreateFileList();
+        renderCreateWebsiteLinks();
+        showManagementScreen("create");
+      }
+
+      function openCreateOrganization() {
+        if (organizations.length) {
+          showManagementNotice("This account already has an organization. Select it from the organization list.", false);
+          return;
+        }
+        organizationForm.reset();
+        showManagementScreen("organization");
+      }
+
+      function openChatbotSettings(chatbot) {
+        if (!canManageChatbots()) {
+          showManagementNotice("Only an organization administrator can change chatbot settings.", false);
+          return;
+        }
+        openChatbotBuilder(chatbot, "settings");
+      }
+
+      function openKnowledgeBase(chatbot) {
+        openChatbotBuilder(chatbot, "knowledge");
+        knowledgeUploadForm.reset();
+        knowledgeUrlForm.reset();
+        knowledgeTextForm.reset();
+      }
+
+      async function openPublishing(chatbot, selectedConversationId) {
+        if (!canManageChatbots()) {
+          showManagementNotice("Only an organization administrator can publish a chatbot.", false);
+          return;
+        }
+        activePublishingChatbotId = chatbot.id;
+        publishingTitle.textContent = `${chatbot.name} publishing`;
+        publishingIntegration = null;
+        showManagementScreen("publishing");
+        await loadPublishing(selectedConversationId);
+      }
+
+      async function openRecentConversation(chatbot, conversation) {
+        const organizationId = currentOrganizationId;
+        recentConversationTitle.textContent = conversation.title || "Conversation";
+        recentConversationSubtitle.textContent = `${chatbot.name} · ${conversation.channel.replace("_", " ")}`;
+        recentConversationMessages.textContent = "Loading conversation…";
+        showManagementScreen("recent");
+        try {
+          const history = await request(
+            `/organizations/${encodeURIComponent(organizationId)}/chatbots/${encodeURIComponent(chatbot.id)}/conversations/${encodeURIComponent(conversation.id)}/messages`,
+            authenticatedOptions("GET")
+          );
+          if (organizationId !== currentOrganizationId) return;
+          recentConversationMessages.replaceChildren();
+          for (const item of history) {
+            if (!item || (item.role !== "user" && item.role !== "assistant") || typeof item.content !== "string") {
+              continue;
+            }
+            const row = messageNode(item.role, item.content, item.created_at);
+            row.querySelector(".message-label").textContent = item.role === "user" ? "Customer" : chatbot.name;
+            recentConversationMessages.append(row);
+          }
+          if (recentConversationMessages.childElementCount === 0) {
+            recentConversationMessages.textContent = "This conversation has no messages yet.";
+          }
+        } catch (error) {
+          if (organizationId !== currentOrganizationId) return;
+          recentConversationMessages.textContent = "Could not load this conversation.";
+          showManagementNotice(error.message, false);
+        }
+      }
+
+      function openChatbotBuilder(chatbot, focusPanel) {
+        if (!chatbot) return;
+        activeChatbotId = chatbot.id;
+        activeKnowledgeChatbotId = chatbot.id;
+        testConversationId = null;
+        builderTitle.textContent = `${chatbot.name} studio`;
+        setFormValues(settingsChatbotForm, chatbot);
+        settingsChatbotForm.elements.chatbot_id.value = chatbot.id;
+        testMessages.replaceChildren(messageNode(
+          "assistant",
+          chatbot.welcome_message || "Hello! How can I help you?"
+        ));
+        testChatError.textContent = "";
+        testChatError.classList.remove("visible");
+        testMessageInput.value = "";
+        builderPublishButton.disabled =
+          !canManageChatbots() || !chatbot.is_active || chatbot.is_archived;
+        showManagementScreen(focusPanel === "test" ? "test" : "builder");
+        loadKnowledgeSources();
+        const panel = focusPanel === "knowledge"
+          ? document.getElementById("builderKnowledgePanel")
+          : focusPanel === "test"
+            ? document.getElementById("builderTestPanel")
+            : document.getElementById("builderSettingsPanel");
+        if (focusPanel) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+
+      function publishingUrl() {
+        return `/organizations/${encodeURIComponent(currentOrganizationId)}/chatbots/${encodeURIComponent(activePublishingChatbotId)}`;
+      }
+
+      async function loadPublishing(selectedConversationId) {
+        if (activePublishingChatbotId == null) return;
+        clearManagementNotice();
+        const chatbot = chatbots.find((item) => item.id === activePublishingChatbotId);
+        publishStatus.textContent = chatbot && chatbot.is_published ? "Published" : "Unpublished";
+        publishStatus.classList.toggle("unpublished", !(chatbot && chatbot.is_published));
+        publishDescription.textContent = chatbot && chatbot.is_published
+          ? "This chatbot accepts public messages."
+          : "Publish this chatbot to receive a public link and integration details.";
+        publishButton.textContent = chatbot && chatbot.is_published ? "Unpublish" : "Publish";
+        publishButton.disabled = !canManageChatbots() || !chatbot || chatbot.is_archived || !chatbot.is_active;
+        publishingIntegration = null;
+        openPublicButton.disabled = true;
+        copyPublicButton.disabled = true;
+        copyEmbedButton.disabled = true;
+        publicPreview.classList.add("hidden");
+        publicPreviewLink.removeAttribute("href");
+        publicPreviewFrame.src = "about:blank";
+        embedCode.textContent = "Publish the chatbot to generate embed code.";
+        apiDocumentation.textContent = "Publish the chatbot to view API details.";
+        if (chatbot && chatbot.is_published) {
+          try {
+            publishingIntegration = await request(
+              `${publishingUrl()}/integration`,
+              authenticatedOptions("GET")
+            );
+            openPublicButton.disabled = false;
+            copyPublicButton.disabled = false;
+            copyEmbedButton.disabled = false;
+            embedCode.textContent = publishingIntegration.embed_code;
+            publicPreview.classList.remove("hidden");
+            publicPreviewLink.href = publishingIntegration.public_url;
+            publicPreviewLink.textContent = publishingIntegration.public_url;
+            publicPreviewFrame.src = publishingIntegration.public_url;
+            apiDocumentation.textContent =
+              `POST ${publishingIntegration.api_base_url}/chatbots/${publishingIntegration.public_chatbot_id}/sessions\n` +
+              `POST ${publishingIntegration.api_base_url}/sessions/{session_token}/messages\n` +
+              `GET  ${publishingIntegration.api_base_url}/sessions/{session_token}/messages\n` +
+              `DELETE ${publishingIntegration.api_base_url}/sessions/{session_token}`;
+          } catch (error) {
+            showManagementNotice(error.message, false);
+          }
+        }
+        await loadDomains();
+        await loadPublishingConversations(selectedConversationId);
+      }
+
+      async function loadPublishingConversations(selectedConversationId) {
+        if (activePublishingChatbotId == null) return;
+        publishingConversationList.replaceChildren();
+        publishingConversationMessages.textContent = "Select a conversation to view messages.";
+        try {
+          const conversations = await request(
+            `${publishingUrl()}/conversations`,
+            authenticatedOptions("GET")
+          );
+          if (conversations.length === 0) {
+            const empty = document.createElement("span");
+            empty.textContent = "No conversations have been created yet.";
+            publishingConversationList.append(empty);
+            return;
+          }
+          for (const conversation of conversations) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "publishing-conversation-item";
+            button.textContent = `${conversation.title} · ${conversation.channel.replace("_", " ")}`;
+            button.addEventListener("click", () => loadPublishingConversation(conversation, button));
+            publishingConversationList.append(button);
+            if (selectedConversationId != null && conversation.id === selectedConversationId) {
+              await loadPublishingConversation(conversation, button);
+            }
+          }
+        } catch (error) {
+          showManagementNotice(error.message, false);
+        }
+      }
+
+      async function loadPublishingConversation(conversation, selectedButton) {
+        for (const button of publishingConversationList.querySelectorAll("button")) {
+          button.classList.toggle("active", button === selectedButton);
+        }
+        publishingConversationMessages.textContent = "Loading messages…";
+        try {
+          const messages = await request(
+            `${publishingUrl()}/conversations/${encodeURIComponent(conversation.id)}/messages`,
+            authenticatedOptions("GET")
+          );
+          publishingConversationMessages.replaceChildren();
+          for (const message of messages) {
+            const row = document.createElement("div");
+            row.className = "publishing-conversation-message";
+            row.textContent = `${message.role === "user" ? "Customer" : "Assistant"}: ${message.content}`;
+            publishingConversationMessages.append(row);
+          }
+        } catch (error) {
+          showManagementNotice(error.message, false);
+          publishingConversationMessages.textContent = "Could not load messages.";
+        }
+      }
+
+      async function loadDomains() {
+        if (activePublishingChatbotId == null) return;
+        domainList.replaceChildren();
+        try {
+          const domains = await request(
+            `${publishingUrl()}/domains`,
+            authenticatedOptions("GET")
+          );
+          if (domains.length === 0) {
+            const empty = document.createElement("span");
+            empty.textContent = "No website domains have been added.";
+            domainList.append(empty);
+            return;
+          }
+          for (const item of domains) {
+            const row = document.createElement("div");
+            row.className = "domain-row";
+            const name = document.createElement("span");
+            name.textContent = item.domain;
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "danger-button";
+            remove.textContent = "Remove";
+            remove.disabled = !canManageChatbots();
+            remove.addEventListener("click", () => removeDomain(item));
+            row.append(name, remove);
+            domainList.append(row);
+          }
+        } catch (error) {
+          showManagementNotice(error.message, false);
+        }
+      }
+
+      async function publishOrUnpublish() {
+        const chatbot = chatbots.find((item) => item.id === activePublishingChatbotId);
+        if (!chatbot || !canManageChatbots()) return;
+        publishButton.disabled = true;
+        clearManagementNotice();
+        try {
+          await request(
+            `${publishingUrl()}/${chatbot.is_published ? "unpublish" : "publish"}`,
+            authenticatedOptions("POST")
+          );
+          await loadChatbots();
+          await loadPublishing();
+          showManagementNotice(
+            chatbot.is_published ? "Chatbot was unpublished." : "Chatbot was published.",
+            true
+          );
+        } catch (error) {
+          showManagementNotice(error.message, false);
+        } finally {
+          publishButton.disabled = false;
+        }
+      }
+
+      async function removeDomain(domain) {
+        clearManagementNotice();
+        try {
+          await request(
+            `${publishingUrl()}/domains/${encodeURIComponent(domain.id)}`,
+            authenticatedOptions("DELETE")
+          );
+          await loadDomains();
+          showManagementNotice(`${domain.domain} was removed.`, true);
+        } catch (error) {
+          showManagementNotice(error.message, false);
+        }
+      }
+
+      async function copyText(text, successMessage) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showManagementNotice(successMessage, true);
+        } catch {
+          showManagementNotice("Could not copy automatically. Select the text manually.", false);
+        }
+      }
+
+      function knowledgeUrl() {
+        return `/organizations/${encodeURIComponent(currentOrganizationId)}/chatbots/${encodeURIComponent(activeKnowledgeChatbotId)}/knowledge`;
+      }
+
+      async function loadKnowledgeSources() {
+        if (activeKnowledgeChatbotId == null) return;
+        knowledgeList.innerHTML = '<div class="knowledge-loading">Loading knowledge sources…</div>';
+        try {
+          knowledgeSources = await request(knowledgeUrl(), authenticatedOptions("GET"));
+          renderKnowledgeSources();
+        } catch (error) {
+          knowledgeList.innerHTML = "";
+          showManagementNotice(error.message, false);
+        }
+      }
+
+      function renderKnowledgeSources() {
+        knowledgeSummary.replaceChildren();
+        const totals = knowledgeSources.reduce((summary, source) => {
+          const embedding = source.embedding || {};
+          summary.total += Number(embedding.total || 0);
+          summary.completed += Number(embedding.completed || 0);
+          summary.pending += Number(embedding.pending || 0);
+          summary.processing += Number(embedding.processing || 0);
+          summary.failed += Number(embedding.failed || 0);
+          return summary;
+        }, { total: 0, completed: 0, pending: 0, processing: 0, failed: 0 });
+        const summaryItems = [
+          ["Chunks", totals.total],
+          ["Embedded", totals.completed],
+          ["Pending", totals.pending],
+          ["Processing", totals.processing],
+          ["Failed", totals.failed]
+        ];
+        for (const [label, value] of summaryItems) {
+          const card = document.createElement("div");
+          card.className = "knowledge-summary-card";
+          const strong = document.createElement("strong");
+          strong.textContent = String(value);
+          const caption = document.createElement("span");
+          caption.textContent = label;
+          card.append(strong, caption);
+          knowledgeSummary.append(card);
+        }
+
+        knowledgeList.replaceChildren();
+        if (!Array.isArray(knowledgeSources) || knowledgeSources.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "knowledge-empty";
+          empty.textContent = "No knowledge sources have been added yet.";
+          knowledgeList.append(empty);
+          return;
+        }
+
+        for (const source of knowledgeSources) {
+          const item = document.createElement("article");
+          item.className = "knowledge-source";
+          const details = document.createElement("div");
+          const title = document.createElement("h2");
+          title.textContent = source.source_name;
+          const meta = document.createElement("div");
+          meta.className = "knowledge-meta";
+          const type = document.createElement("span");
+          type.textContent = source.source_type.replace("_", " ").toUpperCase();
+          const status = document.createElement("span");
+          status.textContent = `Status: ${source.status}`;
+          const chunks = document.createElement("span");
+          chunks.textContent = `${source.chunk_count} chunks`;
+          const embedding = source.embedding || {};
+          const embeddingStatus = document.createElement("span");
+          embeddingStatus.textContent = `Embeddings: ${embedding.status || "pending"} (${embedding.completed || 0}/${embedding.total || 0})`;
+          meta.append(type, status, chunks, embeddingStatus);
+          details.append(title, meta);
+          if (source.error_message) {
+            const error = document.createElement("p");
+            error.className = "knowledge-error";
+            error.textContent = source.error_message;
+            details.append(error);
+          }
+
+          const actions = document.createElement("div");
+          actions.className = "knowledge-actions";
+          if ((source.embedding || {}).failed > 0) {
+            const retryEmbeddingButton = document.createElement("button");
+            retryEmbeddingButton.type = "button";
+            retryEmbeddingButton.className = "secondary-button";
+            retryEmbeddingButton.textContent = "Retry embeddings";
+            retryEmbeddingButton.disabled = knowledgeBusy || !canManageChatbots();
+            retryEmbeddingButton.addEventListener("click", () => retrySourceEmbeddings(source));
+            actions.append(retryEmbeddingButton);
+          }
+          if (source.status === "failed") {
+            const reprocessButton = document.createElement("button");
+            reprocessButton.type = "button";
+            reprocessButton.className = "secondary-button";
+            reprocessButton.textContent = "Reprocess";
+            reprocessButton.disabled = knowledgeBusy || !canManageChatbots();
+            reprocessButton.addEventListener("click", () => reprocessKnowledgeSource(source));
+            actions.append(reprocessButton);
+          }
+          const deleteButton = document.createElement("button");
+          deleteButton.type = "button";
+          deleteButton.className = "danger-button";
+          deleteButton.textContent = "Delete";
+          deleteButton.disabled = knowledgeBusy || !canManageChatbots();
+          deleteButton.addEventListener("click", () => deleteKnowledgeSource(source));
+          actions.append(deleteButton);
+          item.append(details, actions);
+          knowledgeList.append(item);
+        }
+      }
+
+      async function submitKnowledgeSource(form, endpoint, options) {
+        if (knowledgeBusy) return;
+        knowledgeBusy = true;
+        renderKnowledgeSources();
+        clearManagementNotice();
+        try {
+          const source = await request(`${knowledgeUrl()}${endpoint}`, options);
+          if (!source || typeof source.status !== "string") {
+            throw new Error("The server returned an invalid knowledge source.");
+          }
+          form.reset();
+          await loadKnowledgeSources();
+          showManagementNotice(
+            source.status === "completed"
+              ? `"${source.source_name}" was processed successfully.`
+              : `"${source.source_name}" could not be processed: ${source.error_message || "Unknown error"}.`,
+            source.status === "completed"
+          );
+        } catch (error) {
+          showManagementNotice(error.message, false);
+        } finally {
+          knowledgeBusy = false;
+          renderKnowledgeSources();
+        }
+      }
+
+      async function reprocessKnowledgeSource(source) {
+        if (knowledgeBusy) return;
+        knowledgeBusy = true;
+        renderKnowledgeSources();
+        clearManagementNotice();
+        try {
+          const updated = await request(
+            `${knowledgeUrl()}/${encodeURIComponent(source.id)}/reprocess`,
+            authenticatedOptions("POST")
+          );
+          await loadKnowledgeSources();
+          showManagementNotice(
+            updated.status === "completed"
+              ? `"${source.source_name}" was reprocessed successfully.`
+              : `"${source.source_name}" still could not be processed.`,
+            updated.status === "completed"
+          );
+        } catch (error) {
+          showManagementNotice(error.message, false);
+        } finally {
+          knowledgeBusy = false;
+          renderKnowledgeSources();
+        }
+      }
+
+      async function retrySourceEmbeddings(source) {
+        if (knowledgeBusy) return;
+        knowledgeBusy = true;
+        renderKnowledgeSources();
+        clearManagementNotice();
+        try {
+          await request(
+            `${knowledgeUrl()}/${encodeURIComponent(source.id)}/embeddings/retry`,
+            authenticatedOptions("POST")
+          );
+          await loadKnowledgeSources();
+          showManagementNotice(`Embeddings for "${source.source_name}" were retried.`, true);
+        } catch (error) {
+          showManagementNotice(error.message, false);
+        } finally {
+          knowledgeBusy = false;
+          renderKnowledgeSources();
+        }
+      }
+
+      async function deleteKnowledgeSource(source) {
+        if (knowledgeBusy || !window.confirm(`Delete "${source.source_name}" and all of its chunks?`)) return;
+        knowledgeBusy = true;
+        renderKnowledgeSources();
+        clearManagementNotice();
+        try {
+          await request(
+            `${knowledgeUrl()}/${encodeURIComponent(source.id)}`,
+            authenticatedOptions("DELETE")
+          );
+          await loadKnowledgeSources();
+          showManagementNotice(`"${source.source_name}" was deleted.`, true);
+        } catch (error) {
+          showManagementNotice(error.message, false);
+        } finally {
+          knowledgeBusy = false;
+          renderKnowledgeSources();
+        }
+      }
+
+      function openChatbotTest(chatbot) {
+        openChatbotBuilder(chatbot, "test");
+        testMessageInput.focus();
+      }
+
+      async function setChatbotStatus(chatbot) {
+        clearManagementNotice();
+        try {
+          await request(
+            `/organizations/${encodeURIComponent(currentOrganizationId)}/chatbots/${encodeURIComponent(chatbot.id)}/status`,
+            authenticatedOptions("PATCH", { is_active: !chatbot.is_active })
+          );
+          await loadChatbots();
+          showManagementNotice(`"${chatbot.name}" was ${chatbot.is_active ? "deactivated" : "activated"}.`, true);
+        } catch (error) {
+          showManagementNotice(error.message, false);
+        }
+      }
+
+      async function archiveChatbot(chatbot) {
+        if (!window.confirm(`Archive "${chatbot.name}"? It will no longer be available for chat.`)) return;
+        clearManagementNotice();
+        try {
+          await request(
+            `/organizations/${encodeURIComponent(currentOrganizationId)}/chatbots/${encodeURIComponent(chatbot.id)}/archive`,
+            authenticatedOptions("POST")
+          );
+          await loadChatbots();
+          showManagementNotice(`"${chatbot.name}" was archived.`, true);
+        } catch (error) {
+          showManagementNotice(error.message, false);
+        }
+      }
+
+      async function selectConversation(conversationId) {
+        if (sending || deletingConversationId !== null) return;
+        const conversation = conversations.find((item) => item.id === conversationId);
+        if (!conversation) return;
+
+        activeConversationId = conversationId;
+        loadingConversationId = conversationId;
+        conversationTitle.textContent = conversation.title;
+        renderConversations();
+        updateComposerAvailability();
+        clearChatError();
+        messages.replaceChildren(historyLoading);
+        historyLoading.classList.remove("hidden");
+        try {
+          const history = await request(
+            `/conversations/${encodeURIComponent(conversationId)}/messages`,
+            authenticatedOptions("GET")
+          );
+          if (activeConversationId !== conversationId) return;
+          if (!Array.isArray(history)) {
+            throw new Error("The server returned an invalid chat history.");
+          }
+          historyLoading.classList.add("hidden");
+          renderHistory(history);
+        } catch (error) {
+          if (activeConversationId !== conversationId) return;
+          historyLoading.classList.add("hidden");
+          handleConversationError(error);
+          messages.replaceChildren();
+        } finally {
+          if (loadingConversationId === conversationId) {
+            loadingConversationId = null;
+            updateComposerAvailability();
+          }
+        }
+      }
+
+      async function loadConversations() {
+        messages.replaceChildren(historyLoading);
+        historyLoading.classList.remove("hidden");
+        clearChatError();
+        try {
+          const result = await request("/conversations", authenticatedOptions("GET"));
+          if (!Array.isArray(result)) {
+            throw new Error("The server returned an invalid recent-chat list.");
+          }
+          conversations = result;
+          renderConversations();
+          historyLoading.classList.add("hidden");
+          if (conversations.length > 0) {
+            await selectConversation(conversations[0].id);
+            return;
+          }
+          activeConversationId = null;
+          conversationTitle.textContent = "No chat selected";
+          updateComposerAvailability();
+          renderHistory([]);
+        } catch (error) {
+          historyLoading.classList.add("hidden");
+          handleConversationError(error);
+          messages.replaceChildren();
+        }
+      }
+
+      async function createNewConversation() {
+        if (sending || deletingConversationId !== null) return;
+        newChatButton.disabled = true;
+        clearChatError();
+        try {
+          const created = await request("/conversations", authenticatedOptions("POST"));
+          if (!created || !Number.isInteger(created.id) || typeof created.title !== "string") {
+            throw new Error("The server returned an invalid new chat.");
+          }
+          conversations.unshift(created);
+          activeConversationId = created.id;
+          loadingConversationId = null;
+          conversationTitle.textContent = created.title;
+          renderConversations();
+          renderHistory([]);
+          updateComposerAvailability();
+          messageInput.focus();
+        } catch (error) {
+          handleConversationError(error);
+        } finally {
+          newChatButton.disabled = false;
+        }
+      }
+
+      async function deleteConversation(conversationId) {
+        if (sending || deletingConversationId !== null) return;
+        const conversation = conversations.find((item) => item.id === conversationId);
+        if (!conversation || !window.confirm(`Delete "${conversation.title}"? This cannot be undone.`)) return;
+
+        deletingConversationId = conversationId;
+        renderConversations();
+        clearChatError();
+        try {
+          await request(`/conversations/${encodeURIComponent(conversationId)}`, authenticatedOptions("DELETE"));
+          conversations = conversations.filter((item) => item.id !== conversationId);
+          deletingConversationId = null;
+          renderConversations();
+          if (activeConversationId === conversationId) {
+            activeConversationId = null;
+            loadingConversationId = null;
+            conversationTitle.textContent = "No chat selected";
+            renderHistory([]);
+            updateComposerAvailability();
+            if (conversations.length > 0) {
+              await selectConversation(conversations[0].id);
+            }
+          }
+        } catch (error) {
+          handleConversationError(error);
+        } finally {
+          deletingConversationId = null;
+          renderConversations();
+        }
+      }
+
+      organizationSelect.addEventListener("change", async () => {
+        currentOrganizationId = Number(organizationSelect.value);
+        const organization = organizations.find((item) => item.id === currentOrganizationId);
+        currentOrganizationRole = organization ? organization.role : null;
+        document.getElementById("dashboardCreateButton").disabled = !canManageChatbots();
+        document.getElementById("createNav").disabled = !canManageChatbots();
+        showManagementScreen("dashboard");
+        await loadChatbots();
+      });
+
+      document.getElementById("dashboardNav").addEventListener("click", () => showManagementScreen("dashboard"));
+      document.getElementById("myChatbotsNav").addEventListener("click", () => showManagementScreen("chatbots"));
+      document.getElementById("createNav").addEventListener("click", openCreateChatbot);
+      document.getElementById("testNav").addEventListener("click", () => {
+        if (chatbots.length > 0) {
+          openChatbotTest(chatbots[0]);
+        } else {
+          showManagementNotice("Create a chatbot before opening the live test.", false);
+        }
+      });
+      document.getElementById("publishingNav").addEventListener("click", () => {
+        if (chatbots.length > 0) {
+          openPublishing(chatbots[0]);
+        } else {
+          showManagementNotice("Create a chatbot before configuring publishing.", false);
+        }
+      });
+      document.getElementById("settingsNav").addEventListener("click", () => showManagementScreen("workspaceSettings"));
+      document.getElementById("profileNav").addEventListener("click", () => showManagementScreen("profile"));
+      document.getElementById("settingsMyChatbotsButton").addEventListener("click", () => showManagementScreen("chatbots"));
+      createOrganizationButton.addEventListener("click", openCreateOrganization);
+      document.getElementById("dashboardCreateButton").addEventListener("click", openCreateChatbot);
+      document.getElementById("myChatbotsCreateButton").addEventListener("click", openCreateChatbot);
+      document.getElementById("legacyChatButton").addEventListener("click", async () => {
+        showChat(localStorage.getItem("username") || "User");
+        await loadConversations();
+      });
+      backToWorkspaceButton.addEventListener("click", async () => {
+        showManagement(localStorage.getItem("username") || "User");
+        await loadOrganizations();
+      });
+      createKnowledgeFiles.addEventListener("change", renderCreateFileList);
+      addWebsiteLinkButton.addEventListener("click", addCreationWebsiteLink);
+      createWebsiteUrl.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          addCreationWebsiteLink();
+        }
+      });
+      document.querySelectorAll("[data-back-dashboard]").forEach((button) => {
+        button.addEventListener("click", () => showManagementScreen("dashboard"));
+      });
+
+      organizationForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const formData = new FormData(organizationForm);
+        const name = String(formData.get("name") || "").trim();
+        const description = String(formData.get("description") || "").trim();
+        organizationSubmit.disabled = true;
+        try {
+          await request(
+            "/organizations",
+            authenticatedOptions("POST", {
+              name,
+              description: description || null
+            })
+          );
+          organizationForm.reset();
+          showManagementScreen("dashboard");
+          await loadOrganizations();
+          showManagementNotice("Your organization is ready. You can now create a chatbot and add information.", true);
+        } catch (error) {
+          if (error.status === 401) {
+            showAuth("Your session has expired. Please log in again.");
+            return;
+          }
+          showManagementNotice(error.message, false);
+        } finally {
+          organizationSubmit.disabled = false;
+        }
+      });
+
+      createChatbotForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (!canManageChatbots()) {
+          showManagementNotice("An organization administrator must add you to an organization before you can create a chatbot.", false);
+          return;
+        }
+        const data = Object.fromEntries(new FormData(createChatbotForm).entries());
+        const files = Array.from(createKnowledgeFiles.files || []);
+        const text = createKnowledgeText.value;
+        const links = creationWebsiteLinks.slice();
+        delete data.initial_knowledge_text;
+        data.slug = data.name
+          .toLowerCase()
+          .trim()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "") || "chatbot";
+        data.is_active = true;
+        clearManagementNotice();
+        createChatbotSubmit.disabled = true;
+        createKnowledgeStatus.textContent = "Creating your chatbot…";
+        let chatbot;
+        try {
+          chatbot = await request(
+            `/organizations/${encodeURIComponent(currentOrganizationId)}/chatbots`,
+            authenticatedOptions("POST", data)
+          );
+        } catch (error) {
+          createKnowledgeStatus.textContent = "";
+          showManagementNotice(error.message, false);
+          createChatbotSubmit.disabled = false;
+          return;
+        }
+        let failures = [];
+        try {
+          failures = await saveInitialKnowledge(chatbot, files, text, links);
+        } catch (error) {
+          if (error.status === 401) {
+            showAuth("Your session has expired. Please log in again.");
+            return;
+          }
+          failures.push(error.message);
+        }
+        createKnowledgeStatus.textContent = failures.length
+          ? "Your chatbot was created. Some information needs attention in its Knowledge Base."
+          : "Your chatbot and selected information have been saved.";
+        createChatbotForm.reset();
+        creationWebsiteLinks = [];
+        renderCreateFileList();
+        renderCreateWebsiteLinks();
+        await loadChatbots();
+        openChatbotTest(chatbot);
+        createChatbotSubmit.disabled = false;
+        if (failures.length) {
+          showManagementNotice(
+            `Chatbot created. Check these information sources in the Knowledge Base: ${failures.join("; ")}`,
+            false
+          );
+        } else {
+          showManagementNotice(`"${chatbot.name}" is ready to test. You can publish it when you are ready.`, true);
+        }
+      });
+
+      settingsChatbotForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (!canManageChatbots()) return;
+        const chatbotId = Number(settingsChatbotForm.elements.chatbot_id.value);
+        const data = Object.fromEntries(new FormData(settingsChatbotForm).entries());
+        delete data.chatbot_id;
+        data.is_active = data.is_active === "true";
+        clearManagementNotice();
+        try {
+          const updated = await request(
+            `/organizations/${encodeURIComponent(currentOrganizationId)}/chatbots/${encodeURIComponent(chatbotId)}`,
+            authenticatedOptions("PATCH", data)
+          );
+          setFormValues(settingsChatbotForm, updated);
+          settingsChatbotForm.elements.chatbot_id.value = updated.id;
+          await loadChatbots();
+          showManagementScreen("builder");
+          showManagementNotice("Chatbot settings saved. You can test the changes on the right.", true);
+        } catch (error) {
+          showManagementNotice(error.message, false);
+        }
+      });
+
+      publishButton.addEventListener("click", publishOrUnpublish);
+      builderPublishButton.addEventListener("click", () => {
+        const chatbot = chatbots.find((item) => item.id === activeChatbotId);
+        if (chatbot) openPublishing(chatbot);
+      });
+      openPublicButton.addEventListener("click", () => {
+        if (publishingIntegration) window.open(publishingIntegration.public_url, "_blank", "noopener");
+      });
+      copyPublicButton.addEventListener("click", () => {
+        if (publishingIntegration) {
+          copyText(publishingIntegration.public_url, "Public link copied.");
+        }
+      });
+      copyEmbedButton.addEventListener("click", () => {
+        if (publishingIntegration) {
+          copyText(publishingIntegration.embed_code, "Embed code copied.");
+        }
+      });
+      domainForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (!canManageChatbots()) return;
+        const data = Object.fromEntries(new FormData(domainForm).entries());
+        clearManagementNotice();
+        try {
+          await request(
+            `${publishingUrl()}/domains`,
+            authenticatedOptions("POST", data)
+          );
+          domainForm.reset();
+          await loadDomains();
+          showManagementNotice("Website domain added.", true);
+        } catch (error) {
+          showManagementNotice(error.message, false);
+        }
+      });
+
+      knowledgeUploadForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (!canManageChatbots()) return;
+        const file = knowledgeUploadForm.elements.file.files[0];
+        if (!file) {
+          showManagementNotice("Choose a PDF, DOCX, TXT, or CSV file.", false);
+          return;
+        }
+        const formData = new FormData();
+        formData.append("file", file);
+        submitKnowledgeSource(
+          knowledgeUploadForm,
+          "/upload",
+          authenticatedFormOptions("POST", formData)
+        );
+      });
+
+      knowledgeUrlForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (!canManageChatbots()) return;
+        const data = Object.fromEntries(new FormData(knowledgeUrlForm).entries());
+        try {
+          const parsedUrl = new URL(data.url);
+          if (!["http:", "https:"].includes(parsedUrl.protocol) || !parsedUrl.hostname) {
+            throw new Error("Enter a valid website URL.");
+          }
+          data.name = parsedUrl.hostname;
+        } catch {
+          showManagementNotice("Enter a valid website URL.", false);
+          return;
+        }
+        submitKnowledgeSource(
+          knowledgeUrlForm,
+          "/url",
+          authenticatedOptions("POST", data)
+        );
+      });
+
+      knowledgeTextForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (!canManageChatbots()) return;
+        const data = Object.fromEntries(new FormData(knowledgeTextForm).entries());
+        submitKnowledgeSource(
+          knowledgeTextForm,
+          "/text",
+          authenticatedOptions("POST", data)
+        );
+      });
+
+      testChatForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const message = testMessageInput.value.trim();
+        if (!message || testSendButton.disabled) return;
+        testSendButton.disabled = true;
+        testTyping.classList.add("visible");
+        testChatError.textContent = "";
+        testChatError.classList.remove("visible");
+        testMessages.append(messageNode("user", message));
+        testMessageInput.value = "";
+        try {
+          const result = await request(
+            `/organizations/${encodeURIComponent(currentOrganizationId)}/chatbots/${encodeURIComponent(activeChatbotId)}/test`,
+            authenticatedOptions("POST", {
+              message,
+              conversation_id: testConversationId
+            })
+          );
+          testConversationId = result.conversation_id;
+          testMessages.append(messageNode("assistant", result.reply, null, result.sources));
+          testMessages.scrollTo({ top: testMessages.scrollHeight, behavior: "smooth" });
+        } catch (error) {
+          testChatError.textContent = error.message;
+          testChatError.classList.add("visible");
+        } finally {
+          testSendButton.disabled = false;
+          testTyping.classList.remove("visible");
+          testMessageInput.focus();
+        }
+      });
+
+      testMessageInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+          event.preventDefault();
+          testChatForm.requestSubmit();
+        }
+      });
+
+      loginTab.addEventListener("click", () => setAuthMode("login"));
+      registerTab.addEventListener("click", () => setAuthMode("register"));
+      newChatButton.addEventListener("click", createNewConversation);
+
+      authForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        clearNotice();
+        authSubmit.disabled = true;
+        authSubmit.textContent = authMode === "login" ? "Signing in…" : "Creating account…";
+        const credentials = {
+          username: usernameInput.value.trim(),
+          password: passwordInput.value
+        };
+        try {
+          if (authMode === "register") {
+            credentials.name = registerNameInput.value.trim();
+            credentials.email = registerEmailInput.value.trim();
+            const result = await request("/register", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(credentials)
+            });
+            setAuthMode("login");
+            usernameInput.value = result.username || credentials.username;
+            passwordInput.value = "";
+            registerNameInput.value = "";
+            registerEmailInput.value = "";
+            showNotice("Account created. You can now log in.", true);
+            passwordInput.focus();
+            return;
+          }
+
+          const result = await request("/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(credentials)
+          });
+          if (typeof result.access_token !== "string" || !result.access_token) {
+            throw new Error("The server did not return an access token.");
+          }
+          localStorage.setItem("access_token", result.access_token);
+          localStorage.setItem("username", credentials.username);
+          clearChatError();
+          messages.replaceChildren();
+          showManagement(credentials.username);
+          await loadOrganizations();
+        } catch (error) {
+          showNotice(error.message, false);
+        } finally {
+          authSubmit.disabled = false;
+          authSubmit.textContent = authMode === "login" ? "Log in" : "Create account";
+        }
+      });
+
+      chatForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const message = messageInput.value.trim();
+        if (!message || sending) return;
+        if (activeConversationId == null) {
+          showChatError("Create a new chat before sending a message.");
+          return;
+        }
+
+        const conversationId = activeConversationId;
+        sending = true;
+        updateComposerAvailability();
+        typing.classList.add("visible");
+        clearChatError();
+        const emptyState = messages.querySelector(".empty-state");
+        if (emptyState) emptyState.remove();
+        messages.append(messageNode("user", message));
+        messageInput.value = "";
+        messageInput.style.height = "auto";
+        scrollToLatest();
+        try {
+          const result = await request(
+            `/conversations/${encodeURIComponent(conversationId)}/chat`,
+            authenticatedOptions("POST", { message })
+          );
+          if (typeof result.reply !== "string") {
+            throw new Error("The server returned an invalid chat response.");
+          }
+          if (activeConversationId !== conversationId) return;
+          messages.append(messageNode("assistant", result.reply, null, result.sources));
+          conversationTitle.textContent = result.title || conversationTitle.textContent;
+          const conversation = conversations.find((item) => item.id === conversationId);
+          if (conversation) {
+            conversation.title = result.title || conversation.title;
+            conversation.updated_at = result.updated_at || new Date().toISOString();
+            conversations.sort((left, right) =>
+              new Date(right.updated_at).getTime() - new Date(left.updated_at).getTime()
+            );
+            renderConversations();
+          }
+          scrollToLatest();
+        } catch (error) {
+          handleConversationError(error);
+        } finally {
+          sending = false;
+          updateComposerAvailability();
+          typing.classList.remove("visible");
+          if (!chatView.classList.contains("hidden")) messageInput.focus();
+        }
+      });
+
+      messageInput.addEventListener("input", () => {
+        messageInput.style.height = "auto";
+        messageInput.style.height = `${Math.min(messageInput.scrollHeight, 150)}px`;
+      });
+
+      messageInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+          event.preventDefault();
+          chatForm.requestSubmit();
+        }
+      });
+
+      document.getElementById("logoutButton").addEventListener("click", async () => {
+        const token = getToken();
+        let logoutError = "";
+        try {
+          if (token) await request("/logout", authenticatedOptions("POST"));
+        } catch (error) {
+          logoutError = error.status === 401
+            ? "Your session had expired. You have been signed out."
+            : `Signed out on this device, but server logout could not be confirmed: ${error.message}`;
+        } finally {
+          showAuth(logoutError);
+        }
+      });
+
+      document.getElementById("managementLogoutButton").addEventListener("click", async () => {
+        const token = getToken();
+        let logoutError = "";
+        try {
+          if (token) await request("/logout", authenticatedOptions("POST"));
+        } catch (error) {
+          logoutError = error.status === 401
+            ? "Your session had expired. You have been signed out."
+            : `Signed out on this device, but server logout could not be confirmed: ${error.message}`;
+        } finally {
+          showAuth(logoutError);
+        }
+      });
+
+      const storedToken = getToken();
+      const storedUsername = localStorage.getItem("username");
+      if (storedToken && storedUsername) {
+        showManagement(storedUsername);
+        loadOrganizations();
+      } else {
+        localStorage.removeItem("access_token");
+        localStorage.removeItem("username");
+        historyLoading.classList.add("hidden");
+      }
+    })();
+  </script>
+</body>
+</html>

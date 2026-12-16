@@ -1,0 +1,17 @@
+fastapi
+uvicorn
+python-multipart
+httpx
+PyJWT
+python-dotenv
+SQLAlchemy
+psycopg[binary]
+pytest
+pypdf
+python-docx
+beautifulsoup4
+httpcore
+sentence-transformers
+pgvector
+onnxruntime
+tokenizers<1.0
