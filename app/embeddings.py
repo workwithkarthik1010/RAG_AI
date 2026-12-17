@@ -112,9 +112,6 @@ class LocalEmbeddingService:
                         self._backend = "onnx"
         return self._model if self._model is not None else self._onnx_backend
 
-    def warmup(self) -> None:
-        self._load_model()
-
     @property
     def tokenizer(self):
         model = self._load_model()
