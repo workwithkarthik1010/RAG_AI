@@ -11,7 +11,7 @@ if os.path.isdir(pg_bin):
     os.environ["PATH"] = pg_bin + os.pathsep + os.environ.get("PATH", "")
 
 from sqlalchemy import create_engine
-from sqlalchemy.engine import URL
+from sqlalchemy.engine import URL, make_url
 from sqlalchemy.orm import declarative_base, sessionmaker
 
 load_dotenv()
@@ -30,19 +30,29 @@ if app_env == "production" and database_provider != "supabase":
     raise RuntimeError("Production database provider must be Supabase")
 
 if database_provider == "supabase":
-    supabase_password = os.getenv("SUPABASE_DB_PASSWORD")
-    if not supabase_password:
-        raise RuntimeError("SUPABASE_DB_PASSWORD is required when DATABASE_PROVIDER=supabase")
+    configured_database_url = os.getenv("DATABASE_URL", "").strip()
+    if configured_database_url:
+        parsed_database_url = make_url(configured_database_url)
+        if parsed_database_url.drivername not in {"postgresql", "postgresql+psycopg"}:
+            raise RuntimeError("DATABASE_URL must use the PostgreSQL protocol")
+        DATABASE_URL = parsed_database_url.set(
+            drivername="postgresql+psycopg",
+            query={"sslmode": os.getenv("SUPABASE_DB_SSLMODE", "require")},
+        )
+    else:
+        supabase_password = os.getenv("SUPABASE_DB_PASSWORD")
+        if not supabase_password:
+            raise RuntimeError("SUPABASE_DB_PASSWORD is required when DATABASE_PROVIDER=supabase")
 
-    DATABASE_URL = URL.create(
-        drivername="postgresql+psycopg",
-        username=os.getenv("SUPABASE_DB_USER", "postgres"),
-        password=supabase_password,
-        host=os.getenv("SUPABASE_DB_HOST", "db.oivsezsjsevgvvynuacz.supabase.co"),
-        port=int(os.getenv("SUPABASE_DB_PORT", "5432")),
-        database=os.getenv("SUPABASE_DB_NAME", "postgres"),
-        query={"sslmode": os.getenv("SUPABASE_DB_SSLMODE", "require")},
-    )
+        DATABASE_URL = URL.create(
+            drivername="postgresql+psycopg",
+            username=os.getenv("SUPABASE_DB_USER", "postgres"),
+            password=supabase_password,
+            host=os.getenv("SUPABASE_DB_HOST", "db.oivsezsjsevgvvynuacz.supabase.co"),
+            port=int(os.getenv("SUPABASE_DB_PORT", "5432")),
+            database=os.getenv("SUPABASE_DB_NAME", "postgres"),
+            query={"sslmode": os.getenv("SUPABASE_DB_SSLMODE", "require")},
+        )
 elif database_provider == "local":
     if app_env == "production":
         raise RuntimeError("Local PostgreSQL is not allowed when APP_ENV=production")
