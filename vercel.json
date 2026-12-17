@@ -1,7 +1,4 @@
 {
-  "buildCommand": "npm run build:frontend",
-  "outputDirectory": "dist",
-  "framework": null,
   "rewrites": [
     {
       "source": "/chat/:publicChatbotId",
