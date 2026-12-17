@@ -4,8 +4,10 @@ import hmac
 import os
 import re
 import secrets
+import threading
 import uuid
 import zipfile
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlparse
@@ -1068,7 +1070,15 @@ def chatbot_system_prompt(chatbot: Chatbot) -> str:
 
 # ==================== 4. FASTAPI ROUTES ====================
 
-app = FastAPI(title="RAG_AI Chatbot API")
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    threading.Thread(target=embedding_service.warmup, daemon=True).start()
+    yield
+
+
+app = FastAPI(title="RAG_AI Chatbot API", lifespan=lifespan)
+
+
 static_directory = os.path.join(os.path.dirname(__file__), "static")
 app.mount("/static", StaticFiles(directory=static_directory), name="static")
 frontend_origins = [
