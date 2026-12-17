@@ -2,8 +2,6 @@ import asyncio
 import hashlib
 import hmac
 import os
-import subprocess
-import sys
 import re
 import secrets
 import uuid
@@ -1026,17 +1024,6 @@ def process_knowledge_source_job(source_id: int) -> None:
             asyncio.run(process_knowledge_source(job_db, source))
 
 
-def start_knowledge_source_job(source_id: int) -> None:
-    subprocess.Popen(
-        [sys.executable, "-m", "app.knowledge_worker", str(source_id)],
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        close_fds=True,
-        start_new_session=True,
-    )
-
-
 def validate_chatbot_config(body: ChatbotCreate | ChatbotUpdate) -> dict:
     values = body.model_dump(exclude_unset=True)
     if "name" in values and (not isinstance(values["name"], str) or not values["name"].strip()):
@@ -1848,7 +1835,7 @@ async def upload_knowledge_document(
     db.add(source)
     db.commit()
     db.refresh(source)
-    background_tasks.add_task(start_knowledge_source_job, source.id)
+    background_tasks.add_task(process_knowledge_source_job, source.id)
     return knowledge_source_data(
         source,
         embedding_summary(db, organization_id, chatbot_id, source.id),
@@ -1888,7 +1875,7 @@ async def add_knowledge_url(
     db.add(source)
     db.commit()
     db.refresh(source)
-    background_tasks.add_task(start_knowledge_source_job, source.id)
+    background_tasks.add_task(process_knowledge_source_job, source.id)
     return knowledge_source_data(
         source,
         embedding_summary(db, organization_id, chatbot_id, source.id),
@@ -1932,7 +1919,7 @@ async def add_knowledge_text(
     db.add(source)
     db.commit()
     db.refresh(source)
-    background_tasks.add_task(start_knowledge_source_job, source.id)
+    background_tasks.add_task(process_knowledge_source_job, source.id)
     return knowledge_source_data(
         source,
         embedding_summary(db, organization_id, chatbot_id, source.id),
@@ -2136,7 +2123,7 @@ async def reprocess_knowledge_source(
     require_organization_access(db, current_user, organization_id, {"client_admin"})
     get_owned_chatbot(db, organization_id, chatbot_id)
     source = get_owned_knowledge_source(db, organization_id, chatbot_id, source_id)
-    background_tasks.add_task(start_knowledge_source_job, source.id)
+    background_tasks.add_task(process_knowledge_source_job, source.id)
     return knowledge_source_data(
         source,
         embedding_summary(db, organization_id, chatbot_id, source.id),
