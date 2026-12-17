@@ -4292,7 +4292,7 @@
           const result = await request(
             `/conversations/${encodeURIComponent(conversationId)}/chat`,
             authenticatedOptions("POST", { message }),
-            45000
+            25000
           );
           if (typeof result.reply !== "string") {
             throw new Error("The server returned an invalid chat response.");

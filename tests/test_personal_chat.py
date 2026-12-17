@@ -95,7 +95,12 @@ def test_request_groq_reply_falls_back_after_timeout(monkeypatch):
     monkeypatch.setattr(main.httpx, "AsyncClient", FakeAsyncClient)
     monkeypatch.setattr(main, "GROQ_API_KEY", "unit-test-key")
 
-    reply = asyncio.run(main.request_groq_reply([{"role": "user", "content": "Hello"}]))
+    reply = asyncio.run(
+        main.request_groq_reply(
+            [{"role": "user", "content": "Hello"}],
+            model_name="slow-model",
+        )
+    )
 
     assert reply == "Fallback reply"
-    assert candidate_models == [main.GROQ_MODEL, "llama-3.1-8b-instant"]
+    assert candidate_models == ["slow-model", "llama-3.1-8b-instant"]

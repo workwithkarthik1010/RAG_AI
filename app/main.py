@@ -75,7 +75,7 @@ if APP_ENV == "production" and not os.getenv("PUBLIC_APP_BASE_URL", "").strip():
 ALGORITHM = "HS256"
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 GROQ_API_URL = os.getenv("GROQ_API_URL", "https://api.groq.com/openai/v1/chat/completions")
-GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.1-8b-instant")
 TABLE_PREFIX = "rag_ai_" if database_provider == "supabase" else ""
 USERS_TABLE = f"{TABLE_PREFIX}users"
 AUTH_EVENTS_TABLE = f"{TABLE_PREFIX}auth_events"
@@ -2606,14 +2606,19 @@ async def request_groq_reply(
 
     last_error = "Unable to reach Groq API"
     async with httpx.AsyncClient(
-        timeout=httpx.Timeout(15.0, connect=5.0),
+        timeout=httpx.Timeout(8.0, connect=3.0),
     ) as client:
         for candidate_model in models:
             try:
                 response = await client.post(
                     GROQ_API_URL,
                     headers={"Authorization": f"Bearer {GROQ_API_KEY}"},
-                    json={"model": candidate_model, "messages": messages},
+                    json={
+                        "model": candidate_model,
+                        "messages": messages,
+                        "temperature": 0.2,
+                        "max_tokens": 256,
+                    },
                 )
             except httpx.TimeoutException:
                 last_error = "Groq API timed out"
