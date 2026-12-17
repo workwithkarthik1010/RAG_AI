@@ -2,7 +2,8 @@ import asyncio
 import hashlib
 import hmac
 import os
-from multiprocessing import Process
+import subprocess
+import sys
 import re
 import secrets
 import uuid
@@ -1027,12 +1028,14 @@ def process_knowledge_source_job(source_id: int) -> None:
 
 
 def start_knowledge_source_job(source_id: int) -> None:
-    process = Process(
-        target=process_knowledge_source_job,
-        args=(source_id,),
-        daemon=True,
+    subprocess.Popen(
+        [sys.executable, "-m", "app.knowledge_worker", str(source_id)],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        close_fds=True,
+        start_new_session=True,
     )
-    process.start()
 
 
 def validate_chatbot_config(body: ChatbotCreate | ChatbotUpdate) -> dict:
