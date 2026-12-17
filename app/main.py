@@ -966,7 +966,7 @@ async def process_knowledge_source(db: Session, source: KnowledgeSource) -> Know
         if not segments or not any(segment.text.strip() for segment in segments):
             raise ValueError("The knowledge source contains no readable text")
         source.source_text = normalize_text("\n\n".join(segment.text for segment in segments))
-        chunks = chunk_segments(segments, tokenizer=embedding_service.tokenizer)
+        chunks = chunk_segments(segments)
         if not chunks:
             raise ValueError("The knowledge source produced no chunks")
 
@@ -991,7 +991,6 @@ async def process_knowledge_source(db: Session, source: KnowledgeSource) -> Know
         source.processed_at = datetime.now(timezone.utc)
         db.commit()
         db.refresh(source)
-        await asyncio.to_thread(embed_source_chunks, source.id)
         return source
     except (
         OSError,

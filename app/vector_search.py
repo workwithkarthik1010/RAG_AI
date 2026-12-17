@@ -1,4 +1,5 @@
 from sqlalchemy.orm import Session
+from sqlalchemy import or_
 
 from app.embeddings import embedding_service
 
@@ -33,7 +34,43 @@ def search_vector_chunks(
         is not None
     )
     if not has_searchable_chunks:
-        return []
+        terms = [
+            term
+            for term in query.lower().replace("-", " ").replace("_", " ").split()
+            if len(term) >= 3
+        ]
+        if not terms:
+            return []
+        conditions = [
+            KnowledgeChunk.chunk_text.ilike(f"%{term}%")
+            for term in terms[:6]
+        ]
+        rows = (
+            db.query(KnowledgeChunk)
+            .filter(
+                KnowledgeChunk.organization_id == organization_id,
+                KnowledgeChunk.chatbot_id == chatbot_id,
+                or_(*conditions),
+            )
+            .order_by(KnowledgeChunk.id.asc())
+            .limit(top_k)
+            .all()
+        )
+        return [
+            {
+                "chunk_id": chunk.id,
+                "knowledge_source_id": chunk.knowledge_source_id,
+                "chunk_index": chunk.chunk_index,
+                "chunk_text": chunk.chunk_text,
+                "source_name": chunk.source_name,
+                "source_type": chunk.source.source_type,
+                "page_number": chunk.page_number,
+                "source_location": chunk.source_location,
+                "similarity": 1.0,
+                "distance": 0.0,
+            }
+            for chunk in rows
+        ]
 
     embedding = embedding_service.encode([query], input_type="query").vectors[0]
     distance = KnowledgeChunk.embedding.cosine_distance(embedding).label("distance")
