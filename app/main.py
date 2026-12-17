@@ -2665,23 +2665,23 @@ def public_conversation_messages(db: Session, conversation_id: int) -> list[dict
 
 
 def build_public_chat_messages(
+    db: Session,
     organization_id: int,
     chatbot_id: int,
     system_prompt: str,
     fallback_message: str,
     history: list[dict[str, str]],
 ) -> tuple[list[dict[str, str]], list[dict]]:
-    with SessionLocal() as db:
-        sources = (
-            db.query(KnowledgeSource)
-            .filter(
-                KnowledgeSource.organization_id == organization_id,
-                KnowledgeSource.chatbot_id == chatbot_id,
-                KnowledgeSource.source_text.is_not(None),
-            )
-            .order_by(KnowledgeSource.id.asc())
-            .all()
+    sources = (
+        db.query(KnowledgeSource)
+        .filter(
+            KnowledgeSource.organization_id == organization_id,
+            KnowledgeSource.chatbot_id == chatbot_id,
+            KnowledgeSource.source_text.is_not(None),
         )
+        .order_by(KnowledgeSource.id.asc())
+        .all()
+    )
 
     knowledge_parts = []
     source_references = []
@@ -2842,8 +2842,8 @@ async def send_public_chat_message(
         for row in reversed(past_rows)
     ]
     try:
-        prompt_messages, sources = await asyncio.to_thread(
-            build_public_chat_messages,
+        prompt_messages, sources = build_public_chat_messages(
+            db,
             chatbot.organization_id,
             chatbot.id,
             chatbot_system_prompt(chatbot),
