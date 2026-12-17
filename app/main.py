@@ -2777,30 +2777,51 @@ async def send_public_chat_message(
         for row in reversed(past_rows)
     ]
     try:
-        rag_result = await asyncio.to_thread(
-            build_rag_messages,
-            chatbot.organization_id,
-            chatbot.id,
-            message,
-            chatbot_system_prompt(chatbot),
-            chatbot.fallback_message,
-            context,
+        rag_result = await asyncio.wait_for(
+            asyncio.to_thread(
+                build_rag_messages,
+                chatbot.organization_id,
+                chatbot.id,
+                message,
+                chatbot_system_prompt(chatbot),
+                chatbot.fallback_message,
+                context,
+            ),
+            timeout=8.0,
         )
+    except asyncio.TimeoutError:
+        rag_result = None
     except (RuntimeError, OSError, SQLAlchemyError) as error:
         raise HTTPException(
             status_code=503,
             detail="Knowledge retrieval is temporarily unavailable",
         ) from error
-    reply = await request_groq_reply(rag_result.prompt_messages, chatbot.model_name)
+    if rag_result is None:
+        prompt_messages = [
+            {
+                "role": "system",
+                "content": (
+                    f"{chatbot_system_prompt(chatbot)}\n\n"
+                    "Knowledge retrieval is still initializing. Answer only from the configured "
+                    "chatbot instructions and conversation context. Do not invent factual details."
+                ),
+            },
+            *context,
+        ]
+        sources = []
+    else:
+        prompt_messages = rag_result.prompt_messages
+        sources = rag_result.sources
+    reply = await request_groq_reply(prompt_messages, chatbot.model_name)
     db.add(ConversationMessage(
         conversation_id=conversation.id,
         role="assistant",
         content=reply,
-        source_references=rag_result.sources,
+        source_references=sources,
     ))
     conversation.updated_at = datetime.now(timezone.utc)
     db.commit()
-    return {"reply": reply, "sources": rag_result.sources}
+    return {"reply": reply, "sources": sources}
 
 
 @app.get("/api/public/sessions/{session_token}/messages")
