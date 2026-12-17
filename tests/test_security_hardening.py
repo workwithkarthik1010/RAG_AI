@@ -127,6 +127,16 @@ def test_nonproduction_security_config_keeps_local_development_available():
     })
 
 
+def test_cors_middleware_allows_credentials():
+    cors_middleware = next(
+        middleware
+        for middleware in main.app.user_middleware
+        if middleware.cls is main.CORSMiddleware
+    )
+
+    assert cors_middleware.kwargs["allow_credentials"] is True
+
+
 def test_atomic_postgres_rate_limit_is_limit_enforced(monkeypatch):
     key = f"test-{uuid.uuid4().hex}"
     db = SessionLocal()

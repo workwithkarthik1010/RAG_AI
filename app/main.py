@@ -1089,9 +1089,13 @@ frontend_origins = [
     for origin in os.getenv("FRONTEND_ORIGINS", "").split(",")
     if origin.strip()
 ]
+public_app_origin = os.getenv("PUBLIC_APP_BASE_URL", "").strip().rstrip("/").lower()
+if public_app_origin and public_app_origin not in frontend_origins:
+    frontend_origins.append(public_app_origin)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=frontend_origins,
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
