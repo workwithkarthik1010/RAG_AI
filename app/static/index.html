@@ -506,6 +506,16 @@
     .message.user { align-self: flex-end; align-items: flex-end; }
     .message.assistant { align-self: flex-start; align-items: flex-start; }
     .message-label { color: #8a93a5; font-size: 10px; font-weight: 700; }
+    .message-label.robot-label {
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      border-radius: 9px;
+      background: linear-gradient(145deg, #777cf4, #5056d9);
+    }
+    .message-label.robot-label svg { width: 17px; height: 17px; }
 
     .bubble {
       padding: 12px 15px;
@@ -2686,27 +2696,24 @@
 
         const label = document.createElement("span");
         label.className = "message-label";
-        label.textContent = role === "user" ? "You" : "RAG AI";
+        if (role === "user") {
+          label.textContent = "You";
+        } else {
+          label.classList.add("robot-label");
+          label.setAttribute("aria-label", "AI assistant");
+          label.innerHTML = `
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="4" y="7" width="16" height="12" rx="3" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M12 3v4M8.5 12h.01M15.5 12h.01M8.5 16h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="12" cy="3" r="1.5" fill="currentColor"/>
+            </svg>`;
+        }
 
         const bubble = document.createElement("div");
         bubble.className = "bubble";
         bubble.textContent = content;
 
         row.append(label, bubble);
-        if (Array.isArray(sources) && sources.length > 0) {
-          const references = document.createElement("div");
-          references.className = "source-references";
-          references.setAttribute("aria-label", "Knowledge sources");
-          for (const source of sources) {
-            const reference = document.createElement("span");
-            reference.className = "source-reference";
-            reference.textContent = source.page_number
-              ? `${source.source_name} · page ${source.page_number}`
-              : source.source_name;
-            references.append(reference);
-          }
-          row.append(references);
-        }
         if (createdAt) {
           const date = new Date(createdAt);
           if (!Number.isNaN(date.getTime())) {
