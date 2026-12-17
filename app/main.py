@@ -1238,6 +1238,42 @@ def check_db(db: Session = Depends(get_db)):
     return {"connected": result == 1}
 
 
+@app.get("/health/groq")
+async def check_groq():
+    if not GROQ_API_KEY:
+        return JSONResponse(status_code=503, content={"provider": "groq", "connected": False, "reason": "missing_key"})
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(8.0, connect=3.0)) as client:
+            response = await client.post(
+                GROQ_API_URL,
+                headers={"Authorization": f"Bearer {GROQ_API_KEY}"},
+                json={
+                    "model": GROQ_MODEL,
+                    "messages": [{"role": "user", "content": "Reply with: connected"}],
+                    "max_tokens": 8,
+                },
+            )
+    except httpx.TimeoutException:
+        return JSONResponse(status_code=504, content={"provider": "groq", "connected": False, "reason": "timeout"})
+    except httpx.RequestError:
+        return JSONResponse(status_code=502, content={"provider": "groq", "connected": False, "reason": "network_error"})
+
+    if response.status_code == 200:
+        return {"provider": "groq", "connected": True, "model": GROQ_MODEL}
+    if response.status_code in {401, 403}:
+        reason = "authentication_failed"
+    elif response.status_code in {400, 404}:
+        reason = "model_unavailable"
+    elif response.status_code == 429:
+        reason = "rate_limited"
+    else:
+        reason = "provider_error"
+    return JSONResponse(
+        status_code=502,
+        content={"provider": "groq", "connected": False, "reason": reason, "status": response.status_code},
+    )
+
+
 @app.post("/organizations", status_code=status.HTTP_201_CREATED)
 def create_organization(
     body: OrganizationCreate,
@@ -2599,14 +2635,16 @@ async def request_groq_reply(
     model_name: str | None = None,
 ) -> str:
     primary_model = model_name or GROQ_MODEL
-    fallback_model = "llama-3.1-8b-instant"
-    models = [primary_model]
-    if fallback_model != primary_model:
-        models.append(fallback_model)
+    models = [
+        primary_model,
+        "llama-3.1-8b-instant",
+        "llama-3.3-70b-versatile",
+    ]
+    models = list(dict.fromkeys(models))
 
     last_error = "Unable to reach Groq API"
     async with httpx.AsyncClient(
-        timeout=httpx.Timeout(8.0, connect=3.0),
+        timeout=httpx.Timeout(10.0, connect=3.0),
     ) as client:
         for candidate_model in models:
             try:
@@ -2636,7 +2674,10 @@ async def request_groq_reply(
                     return reply
                 raise HTTPException(status_code=502, detail="Groq API returned an empty reply")
 
-            if response.status_code in {429, 500, 502, 503, 504}:
+            if response.status_code in {401, 403}:
+                raise HTTPException(status_code=502, detail="Groq API authentication failed")
+
+            if response.status_code in {400, 404, 429, 500, 502, 503, 504}:
                 last_error = "Groq API is temporarily unavailable"
                 continue
 
