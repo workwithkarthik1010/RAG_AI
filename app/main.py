@@ -2677,7 +2677,6 @@ def build_public_chat_messages(
             .filter(
                 KnowledgeSource.organization_id == organization_id,
                 KnowledgeSource.chatbot_id == chatbot_id,
-                KnowledgeSource.status == "completed",
                 KnowledgeSource.source_text.is_not(None),
             )
             .order_by(KnowledgeSource.id.asc())
