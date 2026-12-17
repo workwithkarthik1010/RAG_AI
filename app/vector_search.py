@@ -21,6 +21,20 @@ def search_vector_chunks(
     if similarity_threshold < 0.0 or similarity_threshold > 1.0:
         raise ValueError("Similarity threshold must be between 0 and 1")
 
+    has_searchable_chunks = (
+        db.query(KnowledgeChunk.id)
+        .filter(
+            KnowledgeChunk.organization_id == organization_id,
+            KnowledgeChunk.chatbot_id == chatbot_id,
+            KnowledgeChunk.embedding_status == "completed",
+            KnowledgeChunk.embedding.is_not(None),
+        )
+        .first()
+        is not None
+    )
+    if not has_searchable_chunks:
+        return []
+
     embedding = embedding_service.encode([query], input_type="query").vectors[0]
     distance = KnowledgeChunk.embedding.cosine_distance(embedding).label("distance")
     rows = (

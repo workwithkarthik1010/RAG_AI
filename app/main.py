@@ -17,7 +17,7 @@ import httpcore
 import jwt
 from docx.opc.exceptions import PackageNotFoundError
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, UploadFile, status
+from fastapi import BackgroundTasks, Depends, FastAPI, File, HTTPException, Query, Request, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -1001,6 +1001,7 @@ async def process_knowledge_source(db: Session, source: KnowledgeSource) -> Know
         httpx.HTTPError,
         httpcore.NetworkError,
         httpcore.TimeoutException,
+        RuntimeError,
     ) as error:
         db.rollback()
         source = db.query(KnowledgeSource).filter(KnowledgeSource.id == source.id).first()
@@ -1011,6 +1012,17 @@ async def process_knowledge_source(db: Session, source: KnowledgeSource) -> Know
         db.commit()
         db.refresh(source)
         return source
+
+
+def process_knowledge_source_job(source_id: int) -> None:
+    with SessionLocal() as job_db:
+        source = (
+            job_db.query(KnowledgeSource)
+            .filter(KnowledgeSource.id == source_id)
+            .first()
+        )
+        if source is not None:
+            asyncio.run(process_knowledge_source(job_db, source))
 
 
 def validate_chatbot_config(body: ChatbotCreate | ChatbotUpdate) -> dict:
@@ -1791,6 +1803,7 @@ async def upload_knowledge_document(
     organization_id: int,
     chatbot_id: int,
     file: UploadFile = File(...),
+    background_tasks: BackgroundTasks = None,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -1823,9 +1836,9 @@ async def upload_knowledge_document(
     db.add(source)
     db.commit()
     db.refresh(source)
-    processed = await process_knowledge_source(db, source)
+    background_tasks.add_task(process_knowledge_source_job, source.id)
     return knowledge_source_data(
-        processed,
+        source,
         embedding_summary(db, organization_id, chatbot_id, source.id),
     )
 
@@ -1838,6 +1851,7 @@ async def add_knowledge_url(
     organization_id: int,
     chatbot_id: int,
     body: KnowledgeUrlCreate,
+    background_tasks: BackgroundTasks = None,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -1862,9 +1876,9 @@ async def add_knowledge_url(
     db.add(source)
     db.commit()
     db.refresh(source)
-    processed = await process_knowledge_source(db, source)
+    background_tasks.add_task(process_knowledge_source_job, source.id)
     return knowledge_source_data(
-        processed,
+        source,
         embedding_summary(db, organization_id, chatbot_id, source.id),
     )
 
@@ -1877,6 +1891,7 @@ async def add_knowledge_text(
     organization_id: int,
     chatbot_id: int,
     body: KnowledgeTextCreate,
+    background_tasks: BackgroundTasks = None,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -1905,9 +1920,9 @@ async def add_knowledge_text(
     db.add(source)
     db.commit()
     db.refresh(source)
-    processed = await process_knowledge_source(db, source)
+    background_tasks.add_task(process_knowledge_source_job, source.id)
     return knowledge_source_data(
-        processed,
+        source,
         embedding_summary(db, organization_id, chatbot_id, source.id),
     )
 
@@ -2102,15 +2117,16 @@ async def reprocess_knowledge_source(
     organization_id: int,
     chatbot_id: int,
     source_id: int,
+    background_tasks: BackgroundTasks = None,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     require_organization_access(db, current_user, organization_id, {"client_admin"})
     get_owned_chatbot(db, organization_id, chatbot_id)
     source = get_owned_knowledge_source(db, organization_id, chatbot_id, source_id)
-    processed = await process_knowledge_source(db, source)
+    background_tasks.add_task(process_knowledge_source_job, source.id)
     return knowledge_source_data(
-        processed,
+        source,
         embedding_summary(db, organization_id, chatbot_id, source.id),
     )
 
