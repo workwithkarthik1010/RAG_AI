@@ -1,6 +1,8 @@
 import asyncio
 from types import SimpleNamespace
 
+import httpx
+
 import app.main as main
 
 
@@ -63,3 +65,37 @@ def test_personal_conversation_chat_without_chatbot(monkeypatch):
     assert result["conversation_id"] == 1
     assert captured_model_names == [None]
     assert [message.role for message in database.added] == ["user", "assistant"]
+
+
+def test_request_groq_reply_falls_back_after_timeout(monkeypatch):
+    candidate_models = []
+
+    class FakeResponse:
+        status_code = 200
+
+        def json(self):
+            return {"choices": [{"message": {"content": "Fallback reply"}}]}
+
+    class FakeAsyncClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def post(self, url, headers, json):
+            candidate_models.append(json["model"])
+            if len(candidate_models) == 1:
+                raise httpx.ReadTimeout("timed out")
+            return FakeResponse()
+
+    monkeypatch.setattr(main.httpx, "AsyncClient", FakeAsyncClient)
+    monkeypatch.setattr(main, "GROQ_API_KEY", "unit-test-key")
+
+    reply = asyncio.run(main.request_groq_reply([{"role": "user", "content": "Hello"}]))
+
+    assert reply == "Fallback reply"
+    assert candidate_models == [main.GROQ_MODEL, "llama-3.1-8b-instant"]

@@ -4291,7 +4291,8 @@
         try {
           const result = await request(
             `/conversations/${encodeURIComponent(conversationId)}/chat`,
-            authenticatedOptions("POST", { message })
+            authenticatedOptions("POST", { message }),
+            45000
           );
           if (typeof result.reply !== "string") {
             throw new Error("The server returned an invalid chat response.");

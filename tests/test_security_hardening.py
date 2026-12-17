@@ -2,6 +2,7 @@ import uuid
 
 import pytest
 from fastapi.testclient import TestClient
+from starlette.requests import Request
 
 import app.main as main
 import app.security as security
@@ -135,6 +136,21 @@ def test_cors_middleware_allows_credentials():
     )
 
     assert cors_middleware.kwargs["allow_credentials"] is True
+
+
+def test_conversation_chat_preflight_is_allowlisted(monkeypatch):
+    monkeypatch.setattr(main, "frontend_origins", ["https://dashboard.example.com"])
+    request = Request({
+        "type": "http",
+        "method": "OPTIONS",
+        "path": "/conversations/177/chat",
+        "headers": [(b"origin", b"https://dashboard.example.com")],
+    })
+
+    response = main.conversation_chat_preflight(177, request)
+    assert response.status_code == 204
+    assert response.headers["access-control-allow-origin"] == "https://dashboard.example.com"
+    assert response.headers["access-control-allow-credentials"] == "true"
 
 
 def test_atomic_postgres_rate_limit_is_limit_enforced(monkeypatch):

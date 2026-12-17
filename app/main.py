@@ -2598,25 +2598,46 @@ async def request_groq_reply(
     messages: list[dict[str, str]],
     model_name: str | None = None,
 ) -> str:
-    try:
-        async with httpx.AsyncClient(timeout=30.0) as client:
-            response = await client.post(
-                GROQ_API_URL,
-                headers={"Authorization": f"Bearer {GROQ_API_KEY}"},
-                json={"model": model_name or GROQ_MODEL, "messages": messages},
-            )
-    except httpx.RequestError as error:
-        raise HTTPException(status_code=502, detail="Unable to reach Groq API") from error
+    primary_model = model_name or GROQ_MODEL
+    fallback_model = "llama-3.1-8b-instant"
+    models = [primary_model]
+    if fallback_model != primary_model:
+        models.append(fallback_model)
 
-    if response.status_code != 200:
-        raise HTTPException(status_code=502, detail=f"Groq API error: {response.text}")
-    try:
-        reply = response.json()["choices"][0]["message"]["content"]
-    except (ValueError, KeyError, IndexError, TypeError) as error:
-        raise HTTPException(status_code=502, detail="Invalid response from Groq API") from error
-    if not isinstance(reply, str) or not reply.strip():
-        raise HTTPException(status_code=502, detail="Groq API returned an empty reply")
-    return reply
+    last_error = "Unable to reach Groq API"
+    async with httpx.AsyncClient(
+        timeout=httpx.Timeout(15.0, connect=5.0),
+    ) as client:
+        for candidate_model in models:
+            try:
+                response = await client.post(
+                    GROQ_API_URL,
+                    headers={"Authorization": f"Bearer {GROQ_API_KEY}"},
+                    json={"model": candidate_model, "messages": messages},
+                )
+            except httpx.TimeoutException:
+                last_error = "Groq API timed out"
+                continue
+            except httpx.RequestError:
+                last_error = "Unable to reach Groq API"
+                continue
+
+            if response.status_code == 200:
+                try:
+                    reply = response.json()["choices"][0]["message"]["content"]
+                except (ValueError, KeyError, IndexError, TypeError) as error:
+                    raise HTTPException(status_code=502, detail="Invalid response from Groq API") from error
+                if isinstance(reply, str) and reply.strip():
+                    return reply
+                raise HTTPException(status_code=502, detail="Groq API returned an empty reply")
+
+            if response.status_code in {429, 500, 502, 503, 504}:
+                last_error = "Groq API is temporarily unavailable"
+                continue
+
+            raise HTTPException(status_code=502, detail="Groq API request failed")
+
+    raise HTTPException(status_code=502, detail=last_error)
 
 
 def public_session_data(
@@ -2905,6 +2926,23 @@ def end_public_chat_session(
     session.ended_at = datetime.now(timezone.utc)
     db.commit()
     return {"message": "Public chat session ended"}
+
+
+@app.options("/conversations/{conversation_id}/chat")
+def conversation_chat_preflight(conversation_id: int, request: Request):
+    origin = request.headers.get("origin")
+    normalized_origin = origin.strip().rstrip("/").lower() if origin else ""
+    if normalized_origin not in frontend_origins:
+        return Response(status_code=403)
+    return Response(
+        status_code=204,
+        headers={
+            "Access-Control-Allow-Origin": origin,
+            "Access-Control-Allow-Credentials": "true",
+            "Access-Control-Allow-Methods": "POST, OPTIONS",
+            "Access-Control-Allow-Headers": "Authorization, Content-Type",
+        },
+    )
 
 
 @app.post("/conversations/{conversation_id}/chat")
