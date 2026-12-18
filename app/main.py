@@ -1356,15 +1356,67 @@ def check_db(db: Session = Depends(get_db)):
 
 @app.get("/health/email")
 def check_email():
-    configured = all([
+    required = [
         os.getenv("SMTP_HOST", "").strip(),
         os.getenv("SMTP_PORT", "").strip(),
         os.getenv("SMTP_USER", "").strip(),
         os.getenv("SMTP_PASSWORD", "").strip(),
         os.getenv("SMTP_FROM", "").strip(),
-    ])
+    ]
+    configured = all(required)
+    if not configured:
+        return {
+            "connected": False,
+            "provider": "smtp",
+            "configured": False,
+            "reason": "missing_configuration",
+        }
+    try:
+        host = required[0]
+        port = int(required[1])
+        username = required[2]
+        password = required[3].replace(" ", "")
+        with (smtplib.SMTP_SSL(host, port, timeout=10)
+              if port == 465
+              else smtplib.SMTP(host, port, timeout=10)) as smtp:
+            if port != 465:
+                smtp.ehlo()
+                smtp.starttls()
+                smtp.ehlo()
+            smtp.login(username, password)
+        return {
+            "connected": True,
+            "provider": "smtp",
+            "configured": True,
+            "reason": "authenticated",
+        }
+    except smtplib.SMTPAuthenticationError as error:
+        code = getattr(error, "smtp_code", None)
+        return {
+            "connected": False,
+            "provider": "smtp",
+            "configured": True,
+            "reason": "authentication_failed",
+            "status": code,
+        }
+    except smtplib.SMTPException as error:
+        code = getattr(error, "smtp_code", None)
+        return {
+            "connected": False,
+            "provider": "smtp",
+            "configured": True,
+            "reason": "smtp_error",
+            "status": code,
+        }
+    except (OSError, TimeoutError):
+        return {
+            "connected": False,
+            "provider": "smtp",
+            "configured": True,
+            "reason": "network_error",
+        }
     return {
-        "connected": configured,
+        "connected": False,
         "provider": "smtp",
         "configured": configured,
     }
