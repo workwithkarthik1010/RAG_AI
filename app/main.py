@@ -4,10 +4,12 @@ import hmac
 import os
 import re
 import secrets
+import smtplib
 import unicodedata
 import uuid
 import zipfile
 from datetime import datetime, timedelta, timezone
+from email.message import EmailMessage
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -31,7 +33,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, relationship
 from pypdf.errors import PdfReadError
 
-from app.database import Base, SessionLocal, database_provider, get_db
+from app.database import Base, SessionLocal, database_provider, engine, get_db
 from app.embedding_jobs import embedding_summary, embed_all_pending_chunks, retry_failed_embeddings
 from app.embeddings import embedding_service
 from app.knowledge import (
@@ -117,6 +119,18 @@ class User(Base):
             postgresql_where=text("email IS NOT NULL AND btrim(email) <> ''"),
         ),
     )
+
+
+class PasswordResetOtp(Base):
+    __tablename__ = f"{TABLE_PREFIX}password_reset_otps"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, nullable=False, unique=True, index=True)
+    otp_hash = Column(String(64), nullable=False)
+    reset_token_hash = Column(String(64), nullable=True)
+    expires_at = Column(DateTime, nullable=False)
+    attempts = Column(Integer, nullable=False, default=0)
+    created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
 
 
 class Organization(Base):
@@ -519,6 +533,21 @@ class AuthRequest(BaseModel):
     email: str | None = None
 
 
+class ForgotPasswordRequest(BaseModel):
+    email: str
+
+
+class VerifyPasswordOtpRequest(BaseModel):
+    email: str
+    otp: str
+
+
+class ResetPasswordRequest(BaseModel):
+    email: str
+    reset_token: str
+    new_password: str
+
+
 class ChatRequest(BaseModel):
     message: str
 
@@ -639,6 +668,45 @@ def verify_password(password: str, stored_hash: str) -> bool:
     salt, expected_hex = stored_hash.split("$", 1)
     dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 100_000)
     return hmac.compare_digest(dk.hex(), expected_hex)
+
+
+def sha256_value(value: str) -> str:
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
+def send_password_reset_otp(email: str, otp: str) -> None:
+    host = os.getenv("SMTP_HOST", "").strip()
+    if not host:
+        raise HTTPException(status_code=503, detail="Email service is not configured")
+    port = int(os.getenv("SMTP_PORT", "587"))
+    username = os.getenv("SMTP_USER", "").strip()
+    password = os.getenv("SMTP_PASSWORD", "")
+    sender = os.getenv("SMTP_FROM", username).strip()
+    if not sender:
+        raise HTTPException(status_code=503, detail="Email sender is not configured")
+
+    message = EmailMessage()
+    message["Subject"] = "Your RAG AI password reset OTP"
+    message["From"] = sender
+    message["To"] = email
+    message.set_content(
+        f"Use this 4-digit OTP to reset your RAG AI password:\n\n"
+        f"{otp}\n\n"
+        "This OTP expires in 10 minutes. If you did not request it, ignore this email."
+    )
+
+    if port == 465:
+        with smtplib.SMTP_SSL(host, port, timeout=15) as smtp:
+            if username:
+                smtp.login(username, password)
+            smtp.send_message(message)
+    else:
+        with smtplib.SMTP(host, port, timeout=15) as smtp:
+            smtp.ehlo()
+            smtp.starttls()
+            if username:
+                smtp.login(username, password)
+            smtp.send_message(message)
 
 
 def create_access_token(username: str) -> str:
@@ -1085,6 +1153,32 @@ def chatbot_system_prompt(chatbot: Chatbot) -> str:
 # ==================== 4. FASTAPI ROUTES ====================
 
 app = FastAPI(title="RAG_AI Chatbot API")
+
+
+@app.on_event("startup")
+async def ensure_password_reset_table() -> None:
+    def create_table() -> None:
+        with engine.begin() as connection:
+            connection.exec_driver_sql(
+                """
+                CREATE TABLE IF NOT EXISTS rag_ai_password_reset_otps (
+                    id SERIAL PRIMARY KEY,
+                    user_id INTEGER NOT NULL UNIQUE,
+                    otp_hash VARCHAR(64) NOT NULL,
+                    reset_token_hash VARCHAR(64),
+                    expires_at TIMESTAMP NOT NULL,
+                    attempts INTEGER NOT NULL DEFAULT 0,
+                    created_at TIMESTAMP NOT NULL DEFAULT (CURRENT_TIMESTAMP AT TIME ZONE 'UTC'),
+                    CONSTRAINT fk_password_reset_otp_user
+                        FOREIGN KEY (user_id) REFERENCES rag_ai_users(id) ON DELETE CASCADE,
+                    CONSTRAINT ck_password_reset_attempts CHECK (attempts >= 0)
+                );
+                CREATE INDEX IF NOT EXISTS ix_rag_ai_password_reset_otps_expiry
+                    ON rag_ai_password_reset_otps (expires_at);
+                """
+            )
+
+    await asyncio.to_thread(create_table)
 static_directory = os.path.join(os.path.dirname(__file__), "static")
 app.mount("/static", StaticFiles(directory=static_directory), name="static")
 frontend_origins = [
@@ -2358,20 +2452,25 @@ def register(
     db: Session = Depends(get_db),
 ):
     enforce_registration_limit(db, request)
+    if len(body.password) < 8:
+        raise HTTPException(status_code=422, detail="Password must be at least 8 characters")
+    username = body.username.strip()
+    if not username:
+        raise HTTPException(status_code=422, detail="Username is required")
+    body.username = username
     existing = db.query(User).filter(User.username == body.username).first()
     if existing:
         raise HTTPException(status_code=400, detail="Username already taken")
 
     name = (body.name or body.username).strip()
-    email = body.email.strip().lower() if body.email else None
+    email = body.email.strip().lower() if body.email else ""
     if not name or len(name) > 150:
         raise HTTPException(status_code=422, detail="Name must be between 1 and 150 characters")
-    if email:
-        if len(email) > 254 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
-            raise HTTPException(status_code=422, detail="A valid email address is required")
-        existing_email = db.query(User).filter(func.lower(User.email) == email).first()
-        if existing_email:
-            raise HTTPException(status_code=409, detail="Email address is already registered")
+    if len(email) > 254 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        raise HTTPException(status_code=422, detail="A valid email address is required")
+    existing_email = db.query(User).filter(func.lower(User.email) == email).first()
+    if existing_email:
+        raise HTTPException(status_code=409, detail="Email address is already registered")
 
     user = User(
         username=body.username,
@@ -2398,6 +2497,120 @@ def register(
     db.commit()
     db.refresh(user)
     return {"message": "User registered successfully", "user_id": user.id, "username": user.username}
+
+
+@app.post("/forgot-password/request")
+def request_password_reset(
+    body: ForgotPasswordRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    if not atomic_allow(
+        db,
+        "password_reset_request",
+        get_trusted_client_ip(request),
+        int(os.getenv("PASSWORD_RESET_REQUEST_LIMIT", "5")),
+        int(os.getenv("PASSWORD_RESET_REQUEST_WINDOW_SECONDS", "900")),
+    ):
+        raise HTTPException(status_code=429, detail="Too many reset requests. Please try again later.")
+
+    email = body.email.strip().lower()
+    user = db.query(User).filter(func.lower(User.email) == email).first()
+    generic_response = {"message": "If that email is registered, a 4-digit OTP has been sent."}
+    if user is None or not user.is_active:
+        return generic_response
+
+    otp = f"{secrets.randbelow(10000):04d}"
+    expires_at = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(minutes=10)
+    record = db.query(PasswordResetOtp).filter(PasswordResetOtp.user_id == user.id).first()
+    if record is None:
+        record = PasswordResetOtp(
+            user_id=user.id,
+            otp_hash=sha256_value(otp),
+            expires_at=expires_at,
+            attempts=0,
+        )
+        db.add(record)
+    else:
+        record.otp_hash = sha256_value(otp)
+        record.reset_token_hash = None
+        record.expires_at = expires_at
+        record.attempts = 0
+        record.created_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    db.commit()
+
+    try:
+        send_password_reset_otp(email, otp)
+    except (smtplib.SMTPException, OSError, TimeoutError, HTTPException) as error:
+        if isinstance(error, HTTPException):
+            raise error
+        raise HTTPException(status_code=503, detail="Unable to send reset OTP email") from error
+    return generic_response
+
+
+@app.post("/forgot-password/verify")
+def verify_password_reset_otp(
+    body: VerifyPasswordOtpRequest,
+    db: Session = Depends(get_db),
+):
+    email = body.email.strip().lower()
+    otp = body.otp.strip()
+    if not re.fullmatch(r"\d{4}", otp):
+        raise HTTPException(status_code=422, detail="OTP must be 4 digits")
+    user = db.query(User).filter(func.lower(User.email) == email).first()
+    if user is None:
+        raise HTTPException(status_code=400, detail="Invalid OTP")
+    record = db.query(PasswordResetOtp).filter(PasswordResetOtp.user_id == user.id).first()
+    if record is None:
+        raise HTTPException(status_code=400, detail="Invalid OTP")
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    if record.expires_at < now:
+        db.delete(record)
+        db.commit()
+        raise HTTPException(status_code=400, detail="OTP has expired")
+    if record.attempts >= 5:
+        db.delete(record)
+        db.commit()
+        raise HTTPException(status_code=429, detail="Too many invalid OTP attempts")
+    if not hmac.compare_digest(record.otp_hash, sha256_value(otp)):
+        record.attempts += 1
+        db.commit()
+        raise HTTPException(status_code=400, detail="Invalid OTP")
+
+    reset_token = secrets.token_urlsafe(32)
+    record.reset_token_hash = sha256_value(reset_token)
+    record.expires_at = now + timedelta(minutes=10)
+    record.attempts = 0
+    db.commit()
+    return {"reset_token": reset_token, "message": "OTP verified"}
+
+
+@app.post("/forgot-password/reset")
+def reset_password(
+    body: ResetPasswordRequest,
+    db: Session = Depends(get_db),
+):
+    email = body.email.strip().lower()
+    if len(body.new_password) < 8:
+        raise HTTPException(status_code=422, detail="Password must be at least 8 characters")
+    user = db.query(User).filter(func.lower(User.email) == email).first()
+    if user is None:
+        raise HTTPException(status_code=400, detail="Invalid or expired reset request")
+    record = db.query(PasswordResetOtp).filter(PasswordResetOtp.user_id == user.id).first()
+    if record is None or not record.reset_token_hash:
+        raise HTTPException(status_code=400, detail="Invalid or expired reset request")
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    if record.expires_at < now:
+        db.delete(record)
+        db.commit()
+        raise HTTPException(status_code=400, detail="Reset request has expired")
+    if not hmac.compare_digest(record.reset_token_hash, sha256_value(body.reset_token)):
+        raise HTTPException(status_code=400, detail="Invalid or expired reset request")
+
+    user.password_hash = hash_password(body.new_password)
+    db.delete(record)
+    db.commit()
+    return {"message": "Password updated successfully"}
 
 
 @app.post("/login")

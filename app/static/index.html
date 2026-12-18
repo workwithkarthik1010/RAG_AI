@@ -259,6 +259,68 @@
       stroke-linejoin: round;
     }
 
+    .forgot-password-row {
+      display: flex;
+      justify-content: flex-end;
+      margin: -8px 0 14px;
+    }
+
+    .text-button {
+      padding: 2px 0;
+      color: #5056d9;
+      border: 0;
+      background: transparent;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .forgot-dialog {
+      width: min(420px, calc(100vw - 32px));
+      padding: 0;
+      border: 0;
+      border-radius: 18px;
+      box-shadow: 0 24px 80px rgba(34, 44, 75, .24);
+    }
+
+    .forgot-dialog::backdrop {
+      background: rgba(30, 38, 58, .42);
+      backdrop-filter: blur(3px);
+    }
+
+    .forgot-dialog-form {
+      padding: 22px;
+    }
+
+    .forgot-dialog-form h2 {
+      margin: 0;
+      color: var(--ink);
+      font-size: 20px;
+    }
+
+    .forgot-dialog-form p {
+      margin: 7px 0 18px;
+      color: #70798d;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .otp-input {
+      letter-spacing: 12px;
+      text-align: center;
+      font-size: 20px !important;
+    }
+
+    .forgot-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .forgot-actions button {
+      flex: 1;
+      min-height: 42px;
+    }
+
     .primary-button {
       width: 100%;
       min-height: 45px;
@@ -2001,6 +2063,10 @@
           </div>
           <div class="notice" id="authNotice" role="status" aria-live="polite"></div>
           <form id="authForm">
+            <label class="field hidden" id="registerEmailField">
+              <span>Email</span>
+              <input id="registerEmail" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com">
+            </label>
             <label class="field">
               <span>Username</span>
               <input id="username" name="username" type="text" autocomplete="username" placeholder="Your username" required>
@@ -2017,12 +2083,45 @@
                 </button>
               </div>
             </label>
+            <div class="forgot-password-row" id="forgotPasswordRow">
+              <button class="text-button" id="forgotPasswordButton" type="button">Forgot password?</button>
+            </div>
             <button class="primary-button" id="authSubmit" type="submit">Log in</button>
           </form>
           <p class="auth-footer">A calm space for curious minds.</p>
         </section>
       </div>
     </section>
+
+    <dialog class="forgot-dialog" id="forgotPasswordDialog">
+      <form class="forgot-dialog-form" id="forgotPasswordForm">
+        <h2 id="forgotDialogTitle">Reset password</h2>
+        <p id="forgotDialogDescription">Enter your registered email to receive a 4-digit OTP.</p>
+        <div id="forgotEmailStep">
+          <label class="field">
+            <span>Email</span>
+            <input id="forgotEmail" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required>
+          </label>
+        </div>
+        <div id="forgotOtpStep" class="hidden">
+          <label class="field">
+            <span>4-digit OTP</span>
+            <input id="forgotOtp" class="otp-input" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="0000">
+          </label>
+        </div>
+        <div id="forgotNewPasswordStep" class="hidden">
+          <label class="field">
+            <span>New password</span>
+            <input id="forgotNewPassword" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters">
+          </label>
+        </div>
+        <div class="notice" id="forgotNotice" role="status" aria-live="polite"></div>
+        <div class="forgot-actions">
+          <button class="secondary-button" id="forgotCancelButton" type="button">Cancel</button>
+          <button class="primary-button" id="forgotContinueButton" type="submit">Send OTP</button>
+        </div>
+      </form>
+    </dialog>
 
     <section class="management-view hidden" id="managementView" aria-label="Chatbot management">
       <header class="topbar">
@@ -2468,6 +2567,23 @@
       const passwordInput = document.getElementById("password");
       const passwordToggle = document.getElementById("passwordToggle");
       const passwordToggleIcon = document.getElementById("passwordToggleIcon");
+      const registerEmailField = document.getElementById("registerEmailField");
+      const registerEmailInput = document.getElementById("registerEmail");
+      const forgotPasswordRow = document.getElementById("forgotPasswordRow");
+      const forgotPasswordButton = document.getElementById("forgotPasswordButton");
+      const forgotPasswordDialog = document.getElementById("forgotPasswordDialog");
+      const forgotPasswordForm = document.getElementById("forgotPasswordForm");
+      const forgotDialogTitle = document.getElementById("forgotDialogTitle");
+      const forgotDialogDescription = document.getElementById("forgotDialogDescription");
+      const forgotEmailStep = document.getElementById("forgotEmailStep");
+      const forgotOtpStep = document.getElementById("forgotOtpStep");
+      const forgotNewPasswordStep = document.getElementById("forgotNewPasswordStep");
+      const forgotEmail = document.getElementById("forgotEmail");
+      const forgotOtp = document.getElementById("forgotOtp");
+      const forgotNewPassword = document.getElementById("forgotNewPassword");
+      const forgotNotice = document.getElementById("forgotNotice");
+      const forgotCancelButton = document.getElementById("forgotCancelButton");
+      const forgotContinueButton = document.getElementById("forgotContinueButton");
       const accountName = document.getElementById("accountName");
       const avatar = document.getElementById("avatar");
       const backToWorkspaceButton = document.getElementById("backToWorkspaceButton");
@@ -2649,6 +2765,9 @@
           : "Make an account to start chatting.";
         authSubmit.textContent = isLogin ? "Log in" : "Create account";
         passwordInput.autocomplete = isLogin ? "current-password" : "new-password";
+        registerEmailField.classList.toggle("hidden", isLogin);
+        registerEmailInput.required = !isLogin;
+        forgotPasswordRow.classList.toggle("hidden", !isLogin);
         passwordInput.type = "password";
         passwordToggle.setAttribute("aria-label", "Show password");
         passwordToggle.setAttribute("aria-pressed", "false");
@@ -4292,6 +4411,98 @@
           : '<path d="M3 3l18 18"></path><path d="M10.6 6.7A10.7 10.7 0 0 1 12 6.5c6 0 9.5 5.5 9.5 5.5a15 15 0 0 1-2.2 2.7M6.2 8.1A16 16 0 0 0 2.5 12S6 17.5 12 17.5c1.2 0 2.3-.2 3.3-.6"></path><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"></path>';
         passwordInput.focus();
       });
+      let forgotStep = "email";
+      let forgotResetToken = "";
+
+      function resetForgotPasswordDialog() {
+        forgotStep = "email";
+        forgotResetToken = "";
+        forgotPasswordForm.reset();
+        forgotEmailStep.classList.remove("hidden");
+        forgotOtpStep.classList.add("hidden");
+        forgotNewPasswordStep.classList.add("hidden");
+        forgotDialogTitle.textContent = "Reset password";
+        forgotDialogDescription.textContent = "Enter your registered email to receive a 4-digit OTP.";
+        forgotContinueButton.textContent = "Send OTP";
+        forgotNotice.textContent = "";
+        forgotNotice.classList.remove("visible");
+        forgotEmail.required = true;
+        forgotOtp.required = false;
+        forgotNewPassword.required = false;
+      }
+
+      forgotPasswordButton.addEventListener("click", () => {
+        resetForgotPasswordDialog();
+        forgotPasswordDialog.showModal();
+        forgotEmail.focus();
+      });
+
+      forgotCancelButton.addEventListener("click", () => {
+        forgotPasswordDialog.close();
+      });
+
+      forgotPasswordDialog.addEventListener("click", (event) => {
+        if (event.target === forgotPasswordDialog) forgotPasswordDialog.close();
+      });
+
+      forgotPasswordForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        forgotNotice.classList.remove("visible");
+        forgotContinueButton.disabled = true;
+        try {
+          if (forgotStep === "email") {
+            const email = forgotEmail.value.trim();
+            await request("/forgot-password/request", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ email })
+            });
+            forgotStep = "otp";
+            forgotEmailStep.classList.add("hidden");
+            forgotOtpStep.classList.remove("hidden");
+            forgotDialogTitle.textContent = "Enter OTP";
+            forgotDialogDescription.textContent = "Enter the 4-digit OTP sent to your email.";
+            forgotContinueButton.textContent = "Verify OTP";
+            forgotEmail.required = false;
+            forgotOtp.required = true;
+            forgotOtp.focus();
+          } else if (forgotStep === "otp") {
+            const email = forgotEmail.value.trim();
+            const result = await request("/forgot-password/verify", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ email, otp: forgotOtp.value.trim() })
+            });
+            forgotResetToken = result.reset_token;
+            forgotStep = "new-password";
+            forgotOtpStep.classList.add("hidden");
+            forgotNewPasswordStep.classList.remove("hidden");
+            forgotDialogTitle.textContent = "Choose new password";
+            forgotDialogDescription.textContent = "Enter a new password with at least 8 characters.";
+            forgotContinueButton.textContent = "Update password";
+            forgotOtp.required = false;
+            forgotNewPassword.required = true;
+            forgotNewPassword.focus();
+          } else {
+            await request("/forgot-password/reset", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                email: forgotEmail.value.trim(),
+                reset_token: forgotResetToken,
+                new_password: forgotNewPassword.value
+              })
+            });
+            forgotPasswordDialog.close();
+            showNotice("Password updated successfully. You can now log in.", true);
+          }
+        } catch (error) {
+          forgotNotice.textContent = error.message;
+          forgotNotice.classList.add("visible");
+        } finally {
+          forgotContinueButton.disabled = false;
+        }
+      });
       newChatButton.addEventListener("click", createNewConversation);
 
       authForm.addEventListener("submit", async (event) => {
@@ -4305,6 +4516,7 @@
         };
         try {
           if (authMode === "register") {
+            credentials.email = registerEmailInput.value.trim();
             const result = await request("/register", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -4313,6 +4525,7 @@
             setAuthMode("login");
             usernameInput.value = result.username || credentials.username;
             passwordInput.value = "";
+            registerEmailInput.value = "";
             showNotice("Account created. You can now log in.", true);
             passwordInput.focus();
             return;

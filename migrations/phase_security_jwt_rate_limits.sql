@@ -21,3 +21,19 @@ CREATE TABLE IF NOT EXISTS rag_ai_rate_limit_counters (
 
 CREATE INDEX IF NOT EXISTS ix_rag_ai_rate_limit_counters_expiry
     ON rag_ai_rate_limit_counters (expires_at);
+
+CREATE TABLE IF NOT EXISTS rag_ai_password_reset_otps (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL UNIQUE,
+    otp_hash VARCHAR(64) NOT NULL,
+    reset_token_hash VARCHAR(64),
+    expires_at TIMESTAMP NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT (CURRENT_TIMESTAMP AT TIME ZONE 'UTC'),
+    CONSTRAINT fk_password_reset_otp_user
+        FOREIGN KEY (user_id) REFERENCES rag_ai_users(id) ON DELETE CASCADE,
+    CONSTRAINT ck_password_reset_attempts CHECK (attempts >= 0)
+);
+
+CREATE INDEX IF NOT EXISTS ix_rag_ai_password_reset_otps_expiry
+    ON rag_ai_password_reset_otps (expires_at);
