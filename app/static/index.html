@@ -2001,14 +2001,6 @@
           </div>
           <div class="notice" id="authNotice" role="status" aria-live="polite"></div>
           <form id="authForm">
-            <label class="field hidden" id="registerNameField">
-              <span>Name</span>
-              <input id="registerName" name="name" type="text" autocomplete="name" maxlength="150" placeholder="Your name">
-            </label>
-            <label class="field hidden" id="registerEmailField">
-              <span>Email</span>
-              <input id="registerEmail" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com">
-            </label>
             <label class="field">
               <span>Username</span>
               <input id="username" name="username" type="text" autocomplete="username" placeholder="Your username" required>
@@ -2472,10 +2464,6 @@
       const authNotice = document.getElementById("authNotice");
       const loginTab = document.getElementById("loginTab");
       const registerTab = document.getElementById("registerTab");
-      const registerNameField = document.getElementById("registerNameField");
-      const registerEmailField = document.getElementById("registerEmailField");
-      const registerNameInput = document.getElementById("registerName");
-      const registerEmailInput = document.getElementById("registerEmail");
       const usernameInput = document.getElementById("username");
       const passwordInput = document.getElementById("password");
       const passwordToggle = document.getElementById("passwordToggle");
@@ -2661,10 +2649,6 @@
           : "Make an account to start chatting.";
         authSubmit.textContent = isLogin ? "Log in" : "Create account";
         passwordInput.autocomplete = isLogin ? "current-password" : "new-password";
-        registerNameField.classList.toggle("hidden", isLogin);
-        registerEmailField.classList.toggle("hidden", isLogin);
-        registerNameInput.required = !isLogin;
-        registerEmailInput.required = !isLogin;
         passwordInput.type = "password";
         passwordToggle.setAttribute("aria-label", "Show password");
         passwordToggle.setAttribute("aria-pressed", "false");
@@ -4321,8 +4305,6 @@
         };
         try {
           if (authMode === "register") {
-            credentials.name = registerNameInput.value.trim();
-            credentials.email = registerEmailInput.value.trim();
             const result = await request("/register", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -4331,8 +4313,6 @@
             setAuthMode("login");
             usernameInput.value = result.username || credentials.username;
             passwordInput.value = "";
-            registerNameInput.value = "";
-            registerEmailInput.value = "";
             showNotice("Account created. You can now log in.", true);
             passwordInput.focus();
             return;
