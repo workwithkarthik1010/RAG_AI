@@ -683,7 +683,7 @@ def send_password_reset_otp(email: str, otp: str) -> None:
     except ValueError as error:
         raise HTTPException(status_code=503, detail="SMTP port is invalid") from error
     username = os.getenv("SMTP_USER", "").strip()
-    password = os.getenv("SMTP_PASSWORD", "")
+    password = os.getenv("SMTP_PASSWORD", "").replace(" ", "")
     sender = os.getenv("SMTP_FROM", username).strip()
     if not sender:
         raise HTTPException(status_code=503, detail="Email sender is not configured")
@@ -2560,6 +2560,16 @@ def request_password_reset(
 
     try:
         send_password_reset_otp(email, otp)
+    except smtplib.SMTPAuthenticationError as error:
+        raise HTTPException(
+            status_code=503,
+            detail="Gmail authentication failed. Verify SMTP_USER and the Gmail app password.",
+        ) from error
+    except smtplib.SMTPRecipientsRefused as error:
+        raise HTTPException(
+            status_code=503,
+            detail="Gmail rejected the recipient email address.",
+        ) from error
     except (smtplib.SMTPException, OSError, TimeoutError, HTTPException) as error:
         if isinstance(error, HTTPException):
             raise error
