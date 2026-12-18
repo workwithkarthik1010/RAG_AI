@@ -220,6 +220,45 @@
       box-shadow: 0 0 0 3px rgba(91, 98, 232, .1);
     }
 
+    .password-field-wrap {
+      position: relative;
+    }
+
+    .password-field-wrap input {
+      padding-right: 46px;
+    }
+
+    .password-toggle {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      transform: translateY(-50%);
+      color: #70798d;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+    }
+
+    .password-toggle:hover {
+      color: #5056d9;
+      background: #f1f2ff;
+    }
+
+    .password-toggle svg {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
     .primary-button {
       width: 100%;
       min-height: 45px;
@@ -1976,7 +2015,15 @@
             </label>
             <label class="field">
               <span>Password</span>
-              <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Your password" required>
+              <div class="password-field-wrap">
+                <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Your password" required>
+                <button class="password-toggle" id="passwordToggle" type="button" aria-label="Show password" aria-pressed="false">
+                  <svg id="passwordToggleIcon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M2.5 12s3.5-5.5 9.5-5.5 9.5 5.5 9.5 5.5-3.5 5.5-9.5 5.5S2.5 12 2.5 12Z"></path>
+                    <circle cx="12" cy="12" r="2.5"></circle>
+                  </svg>
+                </button>
+              </div>
             </label>
             <button class="primary-button" id="authSubmit" type="submit">Log in</button>
           </form>
@@ -2431,6 +2478,8 @@
       const registerEmailInput = document.getElementById("registerEmail");
       const usernameInput = document.getElementById("username");
       const passwordInput = document.getElementById("password");
+      const passwordToggle = document.getElementById("passwordToggle");
+      const passwordToggleIcon = document.getElementById("passwordToggleIcon");
       const accountName = document.getElementById("accountName");
       const avatar = document.getElementById("avatar");
       const backToWorkspaceButton = document.getElementById("backToWorkspaceButton");
@@ -2616,6 +2665,10 @@
         registerEmailField.classList.toggle("hidden", isLogin);
         registerNameInput.required = !isLogin;
         registerEmailInput.required = !isLogin;
+        passwordInput.type = "password";
+        passwordToggle.setAttribute("aria-label", "Show password");
+        passwordToggle.setAttribute("aria-pressed", "false");
+        passwordToggleIcon.innerHTML = '<path d="M2.5 12s3.5-5.5 9.5-5.5 9.5 5.5 9.5 5.5-3.5 5.5-9.5 5.5S2.5 12 2.5 12Z"></path><circle cx="12" cy="12" r="2.5"></circle>';
         clearNotice();
       }
 
@@ -4245,6 +4298,16 @@
 
       loginTab.addEventListener("click", () => setAuthMode("login"));
       registerTab.addEventListener("click", () => setAuthMode("register"));
+      passwordToggle.addEventListener("click", () => {
+        const showing = passwordInput.type === "text";
+        passwordInput.type = showing ? "password" : "text";
+        passwordToggle.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+        passwordToggle.setAttribute("aria-pressed", String(!showing));
+        passwordToggleIcon.innerHTML = showing
+          ? '<path d="M2.5 12s3.5-5.5 9.5-5.5 9.5 5.5 9.5 5.5-3.5 5.5-9.5 5.5S2.5 12 2.5 12Z"></path><circle cx="12" cy="12" r="2.5"></circle>'
+          : '<path d="M3 3l18 18"></path><path d="M10.6 6.7A10.7 10.7 0 0 1 12 6.5c6 0 9.5 5.5 9.5 5.5a15 15 0 0 1-2.2 2.7M6.2 8.1A16 16 0 0 0 2.5 12S6 17.5 12 17.5c1.2 0 2.3-.2 3.3-.6"></path><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"></path>';
+        passwordInput.focus();
+      });
       newChatButton.addEventListener("click", createNewConversation);
 
       authForm.addEventListener("submit", async (event) => {
