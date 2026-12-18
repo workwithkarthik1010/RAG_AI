@@ -1085,20 +1085,6 @@ def chatbot_system_prompt(chatbot: Chatbot) -> str:
 # ==================== 4. FASTAPI ROUTES ====================
 
 app = FastAPI(title="RAG_AI Chatbot API")
-
-
-@app.on_event("startup")
-async def prewarm_embedding_model() -> None:
-    async def warm() -> None:
-        await asyncio.to_thread(
-            embedding_service.encode,
-            ["warmup"],
-            input_type="query",
-        )
-
-    asyncio.create_task(warm())
-
-
 static_directory = os.path.join(os.path.dirname(__file__), "static")
 app.mount("/static", StaticFiles(directory=static_directory), name="static")
 frontend_origins = [
