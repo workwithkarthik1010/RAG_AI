@@ -22,7 +22,7 @@ Use [.env.example](./.env.example) as a placeholder-only template. Copy it to a 
 
 For production, set environment variables in Railway and Vercel dashboards, not in source files:
 
-- Railway: `APP_ENV=production`, `DATABASE_PROVIDER=supabase`, explicit `SUPABASE_DB_HOST`, `SUPABASE_DB_PORT`, `SUPABASE_DB_NAME`, `SUPABASE_DB_USER`, `SUPABASE_DB_PASSWORD`, `SUPABASE_DB_SSLMODE=require`, `SECRET_KEY`, `GROQ_API_KEY`, `FRONTEND_ORIGINS`, `PUBLIC_APP_BASE_URL`, and `PUBLIC_API_BASE_URL`.
+- Railway: `APP_ENV=production`, `DATABASE_PROVIDER=supabase`, explicit `SUPABASE_DB_HOST`, `SUPABASE_DB_PORT`, `SUPABASE_DB_NAME`, `SUPABASE_DB_USER`, `SUPABASE_DB_PASSWORD`, `SUPABASE_DB_SSLMODE=require`, `SECRET_KEY`, `GROQ_API_KEY`, `FRONTEND_ORIGINS`, `PUBLIC_APP_BASE_URL`, and `PUBLIC_API_BASE_URL`. For forgot-password OTP email, configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM`.
 - Vercel: `RAG_API_BASE_URL` set to the Railway HTTPS origin.
 - Railway volume paths: set `KNOWLEDGE_STORAGE_ROOT=/data/knowledge` and `HF_HOME=/data/huggingface`, and attach a persistent volume at `/data`. Newly uploaded files are stored in Supabase; the model cache and legacy file-backed sources may use the volume.
 

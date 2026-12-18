@@ -678,7 +678,10 @@ def send_password_reset_otp(email: str, otp: str) -> None:
     host = os.getenv("SMTP_HOST", "").strip()
     if not host:
         raise HTTPException(status_code=503, detail="Email service is not configured")
-    port = int(os.getenv("SMTP_PORT", "587"))
+    try:
+        port = int(os.getenv("SMTP_PORT", "587"))
+    except ValueError as error:
+        raise HTTPException(status_code=503, detail="SMTP port is invalid") from error
     username = os.getenv("SMTP_USER", "").strip()
     password = os.getenv("SMTP_PASSWORD", "")
     sender = os.getenv("SMTP_FROM", username).strip()
@@ -2551,8 +2554,17 @@ def request_password_reset(
 @app.post("/forgot-password/verify")
 def verify_password_reset_otp(
     body: VerifyPasswordOtpRequest,
+    request: Request,
     db: Session = Depends(get_db),
 ):
+    if not atomic_allow(
+        db,
+        "password_reset_verify",
+        get_trusted_client_ip(request),
+        int(os.getenv("PASSWORD_RESET_VERIFY_LIMIT", "10")),
+        int(os.getenv("PASSWORD_RESET_VERIFY_WINDOW_SECONDS", "900")),
+    ):
+        raise HTTPException(status_code=429, detail="Too many OTP attempts. Please try again later.")
     email = body.email.strip().lower()
     otp = body.otp.strip()
     if not re.fullmatch(r"\d{4}", otp):
@@ -2588,8 +2600,17 @@ def verify_password_reset_otp(
 @app.post("/forgot-password/reset")
 def reset_password(
     body: ResetPasswordRequest,
+    request: Request,
     db: Session = Depends(get_db),
 ):
+    if not atomic_allow(
+        db,
+        "password_reset_submit",
+        get_trusted_client_ip(request),
+        int(os.getenv("PASSWORD_RESET_SUBMIT_LIMIT", "10")),
+        int(os.getenv("PASSWORD_RESET_SUBMIT_WINDOW_SECONDS", "900")),
+    ):
+        raise HTTPException(status_code=429, detail="Too many password reset attempts. Please try again later.")
     email = body.email.strip().lower()
     if len(body.new_password) < 8:
         raise HTTPException(status_code=422, detail="Password must be at least 8 characters")
