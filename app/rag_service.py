@@ -5,10 +5,10 @@ from app.database import SessionLocal
 from app.vector_search import search_vector_chunks
 
 
-RAG_TOP_K = max(1, int(os.getenv("RAG_TOP_K", "5")))
+RAG_TOP_K = max(1, int(os.getenv("RAG_TOP_K", "3")))
 RAG_SIMILARITY_THRESHOLD = float(os.getenv("RAG_SIMILARITY_THRESHOLD", "0.35"))
-RAG_MAX_CONTEXT_CHARS = max(1000, int(os.getenv("RAG_MAX_CONTEXT_CHARS", "6000")))
-RAG_HISTORY_LIMIT = max(1, int(os.getenv("RAG_HISTORY_LIMIT", "10")))
+RAG_MAX_CONTEXT_CHARS = max(1000, int(os.getenv("RAG_MAX_CONTEXT_CHARS", "4000")))
+RAG_HISTORY_LIMIT = max(1, int(os.getenv("RAG_HISTORY_LIMIT", "6")))
 
 
 @dataclass(frozen=True)

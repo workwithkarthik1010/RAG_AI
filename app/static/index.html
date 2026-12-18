@@ -3650,6 +3650,15 @@
 
           const actions = document.createElement("div");
           actions.className = "knowledge-actions";
+          if ((source.embedding || {}).pending > 0) {
+            const generateEmbeddingButton = document.createElement("button");
+            generateEmbeddingButton.type = "button";
+            generateEmbeddingButton.className = "secondary-button";
+            generateEmbeddingButton.textContent = "Generate embeddings";
+            generateEmbeddingButton.disabled = knowledgeBusy || !canManageChatbots();
+            generateEmbeddingButton.addEventListener("click", () => generateSourceEmbeddings(source));
+            actions.append(generateEmbeddingButton);
+          }
           if ((source.embedding || {}).failed > 0) {
             const retryEmbeddingButton = document.createElement("button");
             retryEmbeddingButton.type = "button";
@@ -3723,6 +3732,26 @@
               : `"${source.source_name}" still could not be processed.`,
             updated.status === "completed"
           );
+        } catch (error) {
+          showManagementNotice(error.message, false);
+        } finally {
+          knowledgeBusy = false;
+          renderKnowledgeSources();
+        }
+      }
+
+      async function generateSourceEmbeddings(source) {
+        if (knowledgeBusy) return;
+        knowledgeBusy = true;
+        renderKnowledgeSources();
+        clearManagementNotice();
+        try {
+          await request(
+            `${knowledgeUrl()}/${encodeURIComponent(source.id)}/embeddings`,
+            authenticatedOptions("POST")
+          );
+          await loadKnowledgeSources();
+          showManagementNotice(`Embeddings for "${source.source_name}" were generated.`, true);
         } catch (error) {
           showManagementNotice(error.message, false);
         } finally {

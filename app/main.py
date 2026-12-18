@@ -75,7 +75,9 @@ if APP_ENV == "production" and not os.getenv("PUBLIC_APP_BASE_URL", "").strip():
 ALGORITHM = "HS256"
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 GROQ_API_URL = os.getenv("GROQ_API_URL", "https://api.groq.com/openai/v1/chat/completions")
-GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.1-8b-instant")
+GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+GROQ_TIMEOUT_SECONDS = max(5.0, float(os.getenv("GROQ_TIMEOUT_SECONDS", "15")))
+GROQ_MAX_TOKENS = max(64, int(os.getenv("GROQ_MAX_TOKENS", "160")))
 TABLE_PREFIX = "rag_ai_" if database_provider == "supabase" else ""
 USERS_TABLE = f"{TABLE_PREFIX}users"
 AUTH_EVENTS_TABLE = f"{TABLE_PREFIX}auth_events"
@@ -1022,6 +1024,8 @@ def process_knowledge_source_job(source_id: int) -> None:
         )
         if source is not None:
             asyncio.run(process_knowledge_source(job_db, source))
+            if source.status == "completed":
+                embed_all_pending_chunks(job_db, source_id=source_id)
 
 
 def validate_chatbot_config(body: ChatbotCreate | ChatbotUpdate) -> dict:
@@ -1082,6 +1086,18 @@ def chatbot_system_prompt(chatbot: Chatbot) -> str:
 app = FastAPI(title="RAG_AI Chatbot API")
 
 
+@app.on_event("startup")
+async def prewarm_embedding_model() -> None:
+    async def warm() -> None:
+        await asyncio.to_thread(
+            embedding_service.encode,
+            ["warmup"],
+            input_type="query",
+        )
+
+    asyncio.create_task(warm())
+
+
 static_directory = os.path.join(os.path.dirname(__file__), "static")
 app.mount("/static", StaticFiles(directory=static_directory), name="static")
 frontend_origins = [
@@ -1105,6 +1121,14 @@ def public_app_base_url(request: Request) -> str:
     configured = os.getenv("PUBLIC_APP_BASE_URL", "").strip().rstrip("/")
     base_url = configured or str(request.base_url).rstrip("/")
     if APP_ENV == "production":
+        parsed_before_validation = urlparse(base_url)
+        if (
+            parsed_before_validation.scheme == "http"
+            and parsed_before_validation.hostname
+            and parsed_before_validation.hostname != "localhost"
+        ):
+            base_url = f"https://{parsed_before_validation.netloc}"
+    if APP_ENV == "production":
         parsed = urlparse(base_url)
         if (
             parsed.scheme != "https"
@@ -1126,6 +1150,14 @@ def public_app_base_url(request: Request) -> str:
 def public_api_base_url(request: Request) -> str:
     configured = os.getenv("PUBLIC_API_BASE_URL", "").strip().rstrip("/")
     base_url = configured or str(request.base_url).rstrip("/")
+    if APP_ENV == "production":
+        parsed_before_validation = urlparse(base_url)
+        if (
+            parsed_before_validation.scheme == "http"
+            and parsed_before_validation.hostname
+            and parsed_before_validation.hostname != "localhost"
+        ):
+            base_url = f"https://{parsed_before_validation.netloc}"
     if APP_ENV == "production":
         parsed = urlparse(base_url)
         if (
@@ -1242,35 +1274,60 @@ def check_db(db: Session = Depends(get_db)):
 async def check_groq():
     if not GROQ_API_KEY:
         return JSONResponse(status_code=503, content={"provider": "groq", "connected": False, "reason": "missing_key"})
+    candidate_models = list(dict.fromkeys([
+        GROQ_MODEL,
+        "openai/gpt-oss-20b",
+        "openai/gpt-oss-safeguard-20b",
+    ]))
+    last_status = None
+    last_error = "provider_error"
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(8.0, connect=3.0)) as client:
-            response = await client.post(
-                GROQ_API_URL,
-                headers={"Authorization": f"Bearer {GROQ_API_KEY}"},
-                json={
-                    "model": GROQ_MODEL,
-                    "messages": [{"role": "user", "content": "Reply with: connected"}],
-                    "max_tokens": 8,
-                },
-            )
+            for candidate_model in candidate_models:
+                try:
+                    response = await client.post(
+                        GROQ_API_URL,
+                        headers={"Authorization": f"Bearer {GROQ_API_KEY}"},
+                        json={
+                            "model": candidate_model,
+                            "messages": [{"role": "user", "content": "Reply with: connected"}],
+                            "temperature": 0,
+                            "max_tokens": 8,
+                        },
+                    )
+                except httpx.TimeoutException:
+                    last_error = "timeout"
+                    continue
+                except httpx.RequestError:
+                    last_error = "network_error"
+                    continue
+
+                last_status = response.status_code
+                if response.status_code == 200:
+                    return {"provider": "groq", "connected": True, "model": candidate_model}
+                if response.status_code in {401, 403}:
+                    last_error = "authentication_failed"
+                    break
+                if response.status_code in {400, 404}:
+                    last_error = "model_unavailable"
+                    continue
+                if response.status_code == 429:
+                    last_error = "rate_limited"
+                    break
+                last_error = "provider_error"
     except httpx.TimeoutException:
         return JSONResponse(status_code=504, content={"provider": "groq", "connected": False, "reason": "timeout"})
     except httpx.RequestError:
         return JSONResponse(status_code=502, content={"provider": "groq", "connected": False, "reason": "network_error"})
 
-    if response.status_code == 200:
-        return {"provider": "groq", "connected": True, "model": GROQ_MODEL}
-    if response.status_code in {401, 403}:
-        reason = "authentication_failed"
-    elif response.status_code in {400, 404}:
-        reason = "model_unavailable"
-    elif response.status_code == 429:
-        reason = "rate_limited"
-    else:
-        reason = "provider_error"
     return JSONResponse(
-        status_code=502,
-        content={"provider": "groq", "connected": False, "reason": reason, "status": response.status_code},
+        status_code=504 if last_error == "timeout" else 502,
+        content={
+            "provider": "groq",
+            "connected": False,
+            "reason": last_error,
+            "status": last_status,
+        },
     )
 
 
@@ -2634,17 +2691,17 @@ async def request_groq_reply(
     messages: list[dict[str, str]],
     model_name: str | None = None,
 ) -> str:
-    primary_model = model_name or GROQ_MODEL
     models = [
-        primary_model,
-        "llama-3.1-8b-instant",
-        "llama-3.3-70b-versatile",
+        model_name or GROQ_MODEL,
+        GROQ_MODEL,
+        "openai/gpt-oss-20b",
+        "openai/gpt-oss-safeguard-20b",
     ]
     models = list(dict.fromkeys(models))
 
     last_error = "Unable to reach Groq API"
     async with httpx.AsyncClient(
-        timeout=httpx.Timeout(10.0, connect=3.0),
+        timeout=httpx.Timeout(GROQ_TIMEOUT_SECONDS, connect=3.0),
     ) as client:
         for candidate_model in models:
             try:
@@ -2655,7 +2712,7 @@ async def request_groq_reply(
                         "model": candidate_model,
                         "messages": messages,
                         "temperature": 0.2,
-                        "max_tokens": 256,
+                        "max_tokens": GROQ_MAX_TOKENS,
                     },
                 )
             except httpx.TimeoutException:
@@ -2667,12 +2724,17 @@ async def request_groq_reply(
 
             if response.status_code == 200:
                 try:
-                    reply = response.json()["choices"][0]["message"]["content"]
+                    message = response.json()["choices"][0]["message"]
+                    reply = message.get("content")
+                    if not isinstance(reply, str) or not reply.strip():
+                        reasoning = message.get("reasoning")
+                        reply = reasoning if isinstance(reasoning, str) else ""
                 except (ValueError, KeyError, IndexError, TypeError) as error:
                     raise HTTPException(status_code=502, detail="Invalid response from Groq API") from error
                 if isinstance(reply, str) and reply.strip():
                     return reply
-                raise HTTPException(status_code=502, detail="Groq API returned an empty reply")
+                last_error = "Groq API returned an empty reply"
+                continue
 
             if response.status_code in {401, 403}:
                 raise HTTPException(status_code=502, detail="Groq API authentication failed")
