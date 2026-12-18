@@ -2570,7 +2570,18 @@ def request_password_reset(
             status_code=503,
             detail="Gmail rejected the recipient email address.",
         ) from error
-    except (smtplib.SMTPException, OSError, TimeoutError, HTTPException) as error:
+    except smtplib.SMTPException as error:
+        code = getattr(error, "smtp_code", None)
+        response = getattr(error, "smtp_error", None)
+        detail = "Gmail SMTP error"
+        if code is not None:
+            detail += f" ({code})"
+        if isinstance(response, bytes):
+            detail += ": " + response.decode("utf-8", "replace").strip()[:180]
+        elif isinstance(response, str):
+            detail += ": " + response.strip()[:180]
+        raise HTTPException(status_code=503, detail=detail) from error
+    except (OSError, TimeoutError, HTTPException) as error:
         if isinstance(error, HTTPException):
             raise error
         raise HTTPException(status_code=503, detail="Unable to send reset OTP email") from error
