@@ -4,6 +4,7 @@ import hmac
 import os
 import re
 import secrets
+import unicodedata
 import uuid
 import zipfile
 from datetime import datetime, timedelta, timezone
@@ -2687,6 +2688,22 @@ def delete_conversation(
     return {"message": "Conversation deleted successfully"}
 
 
+def normalize_reply_text(reply: str) -> str:
+    normalized = unicodedata.normalize("NFC", reply)
+    replacements = {
+        "â¯": "\u202f",
+        "â": "\u2013",
+        "â": "\u2014",
+        "â": "\u2019",
+        "â": "\u201c",
+        "â": "\u201d",
+        "Â ": " ",
+    }
+    for encoded, decoded in replacements.items():
+        normalized = normalized.replace(encoded, decoded)
+    return normalized.strip()
+
+
 async def request_groq_reply(
     messages: list[dict[str, str]],
     model_name: str | None = None,
@@ -2732,7 +2749,7 @@ async def request_groq_reply(
                 except (ValueError, KeyError, IndexError, TypeError) as error:
                     raise HTTPException(status_code=502, detail="Invalid response from Groq API") from error
                 if isinstance(reply, str) and reply.strip():
-                    return reply
+                    return normalize_reply_text(reply)
                 last_error = "Groq API returned an empty reply"
                 continue
 

@@ -149,3 +149,9 @@ def test_request_groq_reply_falls_back_after_model_not_found(monkeypatch):
         "openai/gpt-oss-120b",
         "openai/gpt-oss-20b",
     ]
+
+
+def test_normalize_reply_text_removes_mojibake():
+    assert main.normalize_reply_text(
+        "Mondayâ¯throughâ¯Friday, 9â¯AMâ6â¯PM"
+    ) == "Monday\u202fthrough\u202fFriday, 9\u202fAM\u20136\u202fPM"
