@@ -22,6 +22,11 @@ Set these Railway service variables:
 | `PUBLIC_APP_BASE_URL` | Vercel HTTPS origin used for public chatbot pages |
 | `PUBLIC_API_BASE_URL` | Railway HTTPS origin used for API and widget URLs |
 | `GROQ_API_KEY` | Groq API key |
+| `SMTP_HOST` | `smtp.gmail.com` |
+| `SMTP_PORT` | `587` |
+| `SMTP_USER` | Gmail address used to send OTP emails |
+| `SMTP_PASSWORD` | Gmail 16-character app password |
+| `SMTP_FROM` | Sender address, normally the same Gmail address |
 | `FRONTEND_ORIGINS` | Vercel production origin, e.g. `https://your-dashboard.vercel.app` |
 | `KNOWLEDGE_STORAGE_ROOT` | `/data/knowledge` |
 | `HF_HOME` | `/data/huggingface` |

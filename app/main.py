@@ -1354,6 +1354,22 @@ def check_db(db: Session = Depends(get_db)):
     return {"connected": result == 1}
 
 
+@app.get("/health/email")
+def check_email():
+    configured = all([
+        os.getenv("SMTP_HOST", "").strip(),
+        os.getenv("SMTP_PORT", "").strip(),
+        os.getenv("SMTP_USER", "").strip(),
+        os.getenv("SMTP_PASSWORD", "").strip(),
+        os.getenv("SMTP_FROM", "").strip(),
+    ])
+    return {
+        "connected": configured,
+        "provider": "smtp",
+        "configured": configured,
+    }
+
+
 @app.get("/health/groq")
 async def check_groq():
     if not GROQ_API_KEY:
